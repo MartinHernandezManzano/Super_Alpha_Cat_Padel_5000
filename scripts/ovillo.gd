@@ -35,6 +35,11 @@ var giro: float = 0.0        # velocidad de giro en radianes por segundo
 # para no contar dos veces el mismo golpe (lo pueden detectar gato y ovillo a la vez)
 var ultimo_gato = null
 var tiempo_desde_golpe: float = 0.0
+# lo mismo con las paredes: el rugby al girar puede rozar la misma pared varios frames seguidos
+# y eso tiene que contar como un solo toque
+const TIEMPO_MISMO_CHOQUE: float = 0.3
+var ultima_pared = null
+var tiempo_desde_pared: float = 0.0
 
 func _ready() -> void:
 	velocidad = velocidad_inicial
@@ -62,6 +67,7 @@ func poner_pelota(datos: Dictionary) -> void:
 
 func _physics_process(delta: float) -> void:
 	tiempo_desde_golpe += delta
+	tiempo_desde_pared += delta
 	# el bote se va perdiendo poco a poco
 	impulso -= impulso * frenado * delta
 	velocity = velocity.normalized() * (velocidad + impulso)
@@ -81,11 +87,15 @@ func _physics_process(delta: float) -> void:
 			else:
 				velocity = velocity.bounce(choque.get_normal())
 			botar()
-			toca_pared.emit()
+			# solo avisa si es otra pared o si ha pasado un rato desde el ultimo toque
+			if otro != ultima_pared or tiempo_desde_pared > TIEMPO_MISMO_CHOQUE:
+				toca_pared.emit()
+			ultima_pared = otro
+			tiempo_desde_pared = 0.0
 
 func golpear(gato) -> void:
 	# si es el mismo gato hace nada, es el mismo golpe detectado dos veces
-	if gato == ultimo_gato and tiempo_desde_golpe < 0.2:
+	if gato == ultimo_gato and tiempo_desde_golpe < TIEMPO_MISMO_CHOQUE:
 		return
 	ultimo_gato = gato
 	tiempo_desde_golpe = 0.0
@@ -107,6 +117,7 @@ func parar() -> void:
 	giro = 0.0
 	rotation = 0.0
 	ultimo_gato = null
+	ultima_pared = null
 	set_physics_process(false)
 
 func sacar(direccion: Vector2, gato) -> void:
@@ -118,6 +129,7 @@ func sacar(direccion: Vector2, gato) -> void:
 	velocity = direccion * velocidad
 	ultimo_gato = gato
 	tiempo_desde_golpe = 0.0
+	ultima_pared = null
 	set_physics_process(true)
 
 func botar() -> void:
@@ -149,10 +161,12 @@ func rebote_rugby(choque: KinematicCollision2D) -> void:
 		v += t * roce
 		giro += brazo_t * roce / INERCIA_RUGBY
 	# que siempre salga despegandose de la pared, aunque sea poco
-	var minimo: float = 0.3 * v.length()
+	var minimo: float = 0.4 * v.length()
 	if v.dot(n) < minimo:
 		v += n * (minimo - v.dot(n))
 	velocity = v
+	# lo separa un pelin para que al seguir girando no vuelva a rozar la pared
+	position += n * 2.0
 	giro = clamp(giro, -giro_maximo, giro_maximo)
 
 func golpe_rugby(direccion: Vector2) -> Vector2:

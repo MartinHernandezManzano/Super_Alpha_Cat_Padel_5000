@@ -31,7 +31,7 @@ var puntos1: int = 0
 var puntos2: int = 0
 
 func _ready() -> void:
-		# carga los gatos elegidos en la pantalla de seleccion
+	# carga los gatos elegidos en la pantalla de seleccion
 	$Player1.poner_gato(Global.TEXTURAS[Global.gato1], Global.NOMBRES[Global.gato1], Global.TEXTURAS_DORMIDO[Global.gato1])
 	$Player2.poner_gato(Global.TEXTURAS[Global.gato2], Global.NOMBRES[Global.gato2], Global.TEXTURAS_DORMIDO[Global.gato2])
 	# carga la pelota elegida
@@ -39,7 +39,7 @@ func _ready() -> void:
 	# conectamos por codigo las señales del ovillo
 	$Ovillo.toca_pared.connect(_on_ovillo_toca_pared)
 	$Ovillo.toca_gato.connect(_on_ovillo_toca_gato)
-		# marcador grande oculto y textos a 0
+	# marcador grande oculto y textos a 0
 	$HUD/Resumen.visible = false
 	$HUD/Resumen/Mensaje.visible = false
 	actualizar_textos()
@@ -111,6 +111,16 @@ func preparar_saque() -> void:
 		sacador = 1
 	else:
 		sacador = 2
+	# en iguales (9-9 en adelante) el saque cambia en cada punto
+	if hay_iguales():
+		var inicio: int = 2 * (puntos_victoria - 1)  # puntos jugados al llegar al 9-9
+		var primero: int = 1
+		if inicio % 4 >= 2:
+			primero = 2
+		if (puntos_jugados - inicio) % 2 == 0:
+			sacador = primero
+		else:
+			sacador = rival(primero)
 	# la esquina cambia en cada punto: par arriba, impar abajo
 	var y_saque: float = Y_ARRIBA
 	var y_resto: float = Y_ABAJO
@@ -169,8 +179,8 @@ func fin_de_punto(ganador: int, motivo: String) -> void:
 	print("PUNTO para el jugador ", ganador, " -> ", motivo)
 	# animacion del marcador, espera a que termine antes de seguir
 	await mostrar_punto(ganador)
-		# si alguien llega a los puntos de victoria se acaba el partido
-	if puntos1 >= puntos_victoria or puntos2 >= puntos_victoria:
+	# se gana llegando a los puntos de victoria con 2 de diferencia
+	if partido_ganado():
 		terminar_partido(ganador)
 		return
 	puntos_jugados += 1
@@ -191,11 +201,36 @@ func mostrar_punto(ganador: int) -> void:
 	else:
 		puntos2 += 1
 	actualizar_textos()
+	# en iguales sale debajo quien va con ventaja
+	var aviso: String = texto_iguales()
+	if aviso != "":
+		$HUD/Resumen/Mensaje.text = aviso
+		$HUD/Resumen/Mensaje.visible = true
 	await parpadear(numero, 4)
 	await espera(1.0)
 	# vuelta al marcador pequeño
+	$HUD/Resumen/Mensaje.visible = false
 	$HUD/Resumen.visible = false
 	$HUD/MarcadorPeq.visible = true
+
+func hay_iguales() -> bool:
+	# los dos han llegado a 9 (con victoria a 10): toca ganar de 2
+	return puntos1 >= puntos_victoria - 1 and puntos2 >= puntos_victoria - 1
+
+func partido_ganado() -> bool:
+	if puntos1 < puntos_victoria and puntos2 < puntos_victoria:
+		return false
+	return absi(puntos1 - puntos2) >= 2
+
+func texto_iguales() -> String:
+	# "IGUALES" o "VENTAJA MIGUEL"; vacio si no estamos en iguales o ya hay ganador
+	if not hay_iguales() or partido_ganado():
+		return ""
+	if puntos1 == puntos2:
+		return "IGUALES"
+	if puntos1 > puntos2:
+		return "VENTAJA " + $Player1.nombre.to_upper()
+	return "VENTAJA " + $Player2.nombre.to_upper()
 
 func parpadear(label: Label, veces: int) -> void:
 	# lo hacemos transparente y opaco en vez de ocultarlo
@@ -231,5 +266,5 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not partido_terminado:
 		return
 	if event.is_action_pressed("p1_saque") or event.is_action_pressed("p2_saque"):
-				# vuelve a la pantalla de seleccion para elegir gatos otra vez
+		# vuelve a la pantalla de seleccion para elegir gatos otra vez
 		get_tree().change_scene_to_file("res://scenes/ui/seleccion.tscn")

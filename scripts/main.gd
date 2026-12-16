@@ -17,6 +17,14 @@ const X_RED: float = 480.0
 @export var max_paredes: int = 2
 var partido_terminado: bool = false
 
+# gorrion: sale por primera vez en el toque 8 del partido y luego cada X toques al azar
+const Pajaro = preload("res://scripts/pajaro.gd")
+@export var toques_primer_pajaro: int = 8
+@export var toques_entre_pajaros_min: int = 4
+@export var toques_entre_pajaros_max: int = 16
+var toques_partido: int = 0      # toques de gato en todo el partido, el saque cuenta
+var proximo_pajaro: int = 8      # en que toque sale el siguiente pajaro
+
 var sacador: int = 1
 var puntos_jugados: int = 0
 var esperando_saque: bool = true
@@ -43,6 +51,7 @@ func _ready() -> void:
 	$HUD/Resumen.visible = false
 	$HUD/Resumen/Mensaje.visible = false
 	actualizar_textos()
+	proximo_pajaro = toques_primer_pajaro
 	preparar_saque()
 
 func _physics_process(_delta: float) -> void:
@@ -87,6 +96,19 @@ func _on_ovillo_toca_gato(jugador: int) -> void:
 	ultimo_golpeador = jugador
 	paredes = 0
 	dueno_ha_golpeado = true
+	contar_toque()
+
+func contar_toque() -> void:
+	toques_partido += 1
+	if toques_partido >= proximo_pajaro:
+		# el siguiente sale dentro de un numero de toques al azar (todos igual de probables)
+		proximo_pajaro = toques_partido + randi_range(toques_entre_pajaros_min, toques_entre_pajaros_max)
+		soltar_pajaro()
+
+func soltar_pajaro() -> void:
+	var pajaro = Pajaro.new()
+	add_child(pajaro)
+	print("pajaro! (toque ", toques_partido, ", el siguiente en el toque ", proximo_pajaro, ")")
 
 func campo_del_ovillo() -> int:
 	# solo cambia de campo cuando el ovillo ha pasado la red entero (centro + radio)
@@ -168,6 +190,7 @@ func _on_player_interact_requested(jugador: int) -> void:
 	paredes = 0
 	dueno_ha_golpeado = true
 	ultimo_golpeador = sacador
+	contar_toque()  # el saque cuenta como toque
 	$Player1.set_physics_process(true)
 	$Player2.set_physics_process(true)
 

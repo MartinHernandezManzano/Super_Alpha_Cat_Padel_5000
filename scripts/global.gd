@@ -1,13 +1,14 @@
 extends Node
 
 # los gatos, nombres y texturas en el mismo orden
-const NOMBRES = ["Miguel", "Uma", "Tinsel", "Mati", "Кошка"]
+const NOMBRES = ["Miguel", "Uma", "Tinsel", "Mati", "Кошка", "Yuumi"]
 const TEXTURAS = [
 	preload("res://assets/sprites/gato_naranja.png"),
 	preload("res://assets/sprites/gato_negro.png"),
 	preload("res://assets/sprites/gato_blanco.png"),
 	preload("res://assets/sprites/gato_gris.png"),
 	preload("res://assets/sprites/gato_koshka.png"),
+	preload("res://assets/sprites/gato_yuumi.png"),
 ]
 
 # los mismos gatos con los ojos cerrados, para cuando se duermen
@@ -17,6 +18,7 @@ const TEXTURAS_DORMIDO = [
 	preload("res://assets/sprites/gato_blanco_dormido.png"),
 	preload("res://assets/sprites/gato_gris_dormido.png"),
 	preload("res://assets/sprites/gato_koshka_dormido.png"),
+	preload("res://assets/sprites/gato_yuumi_dormido.png"),
 ]
 
 # las pelotas: cada una es un diccionario (como un HashMap de java) con sus datos

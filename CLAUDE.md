@@ -125,7 +125,11 @@ Estado del punto: `en_juego`, `campo` (1 = izquierda, 2 = derecha), `paredes`, `
 - **Archivos `.tscn` a mano.** Si los editas a mano, respeta el formato de Godot 4.7: tienen `uid` y `unique_id`. Para cambios grandes de escena es mejor guiar a Martín por el editor o, tras editar, pedirle que abra la escena y la guarde.
 - **OneDrive.** El proyecto vive en OneDrive (`...\OneDrive - Educacyl\SEGUNDO\VIDEOJUEGOIS\juego`) y Martín trabaja desde el PC de casa y el de clase. OneDrive ha pisado archivos recién escritos alguna vez: si escribes un archivo, **comprueba que ha quedado bien**.
 - **Comprobar errores de script.** Si Godot está en el PATH, `godot --headless --path . --editor --quit` importa el proyecto y muestra los errores de los scripts. La prueba real es jugar con F5.
-- **No hay tests automáticos.** Para probar reglas, usa los `print` de Main en la pestaña Salida: avisan del motivo de cada punto.
+- **Tests automáticos:** `tests/test_juego.gd` (escena `tests/test_juego.tscn`). Prueban el gorrión, el marcador con iguales y ventaja, el saque, las reglas, la lectura de teclas, el dash, la estamina, la siesta y el filtro de choques (42 comprobaciones). Se lanzan sin abrir el editor:
+  `godot --headless --path . res://tests/test_juego.tscn`
+  En Windows hay que usar el ejecutable `_console.exe` de Godot para ver la salida. Termina con `RESULTADO: X bien, Y mal` y sale con código 1 si algo falla. Tardan unos 15 segundos, porque algunas pruebas esperan a la animación del marcador.
+- **Sigue `docs/TDD.md`:** prueba primero (rojo), luego el código (verde). Pon un ID a cada prueba (G, M, S, R, C, E, P...) y actualiza el catálogo, el registro de ejecuciones y, si arreglas un fallo, la tabla de fallos.
+- **Al cambiar reglas o añadir mecánicas, añade su prueba en `tests/test_juego.gd`** y pásalas todas antes de dar el trabajo por bueno. Para lo visual (que se vea bien, que se sienta bien) sigue haciendo falta jugar con F5; los `print` de Main en la pestaña Salida dicen el motivo de cada punto.
 
 ## Git
 

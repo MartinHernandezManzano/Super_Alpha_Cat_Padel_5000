@@ -123,6 +123,16 @@ Casi todo se ajusta sin tocar la lógica:
 
 Para probar la ventaja sin jugar un partido entero, baja `puntos_victoria` a 3: las iguales empiezan al 2-2.
 
+## Pruebas
+
+El juego tiene pruebas automáticas en `tests/test_juego.gd` (reglas, marcador, saque, gorrión, controles, dash y siesta). Se lanzan sin abrir el editor:
+
+```
+godot --headless --path . res://tests/test_juego.tscn
+```
+
+En [docs/TDD.md](docs/TDD.md) está la metodología (TDD), el catálogo de pruebas, los fallos encontrados y el registro de ejecuciones.
+
 ## Versiones (tags)
 
 - `T2.2`: entrega de la práctica 2.2 (señales, tiempo y arquitectura).

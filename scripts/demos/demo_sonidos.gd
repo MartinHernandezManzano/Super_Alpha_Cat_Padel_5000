@@ -11,17 +11,19 @@ const LISTA = [
 	[KEY_T, "dash", "DASH"],
 	[KEY_Y, "siesta", "SIESTA"],
 	[KEY_U, "pio", "GORRIÓN"],
-	[KEY_I, "power_up", "COGER BOLA DE FUEGO"],
+	[KEY_I, "transformacion", "SUPER SAIYAN"],
 	[KEY_O, "falta", "FALTA"],
 	[KEY_P, "punto", "PUNTO"],
 	[KEY_A, "victoria", "VICTORIA"],
 	[KEY_S, "pausa", "PAUSA"],
 	[KEY_D, "menu_mover", "MENÚ: MOVER"],
 	[KEY_F, "menu_elegir", "MENÚ: ELEGIR"],
+	[KEY_G, "aura", "AURA (ENCIENDE Y APAGA)"],
 ]
 const AMARILLO := Color(1.0, 0.85, 0.2)
 
 var filas: Array[Label] = []        # una por sonido, en el orden de LISTA
+var zumbido: AudioStreamPlayer      # el aura va en bucle: con su propio reproductor para poder pararla
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -40,9 +42,9 @@ func _ready() -> void:
 		var tecla: String = OS.get_keycode_string(LISTA[i][0])
 		var x: float = 160.0
 		var y: float = 90.0 + i * 28.0
-		if i >= 7:
+		if i >= 8:
 			x = 520.0
-			y = 90.0 + (i - 7) * 28.0
+			y = 90.0 + (i - 8) * 28.0
 		filas.append(nueva_etiqueta(tecla + "  " + LISTA[i][2], 8, Vector2(x, y)))
 
 func nueva_etiqueta(texto: String, tamano: int, donde: Vector2) -> Label:
@@ -59,8 +61,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	var tecla: InputEventKey = event as InputEventKey
 	for i in LISTA.size():
 		if tecla.keycode == LISTA[i][0]:
-			Sonido.tocar(LISTA[i][1])
+			if LISTA[i][1] == "aura":
+				encender_aura()
+			else:
+				Sonido.tocar(LISTA[i][1])
 			resaltar(filas[i])
+
+func encender_aura() -> void:
+	# la primera vez crea el reproductor; luego cada pulsacion la enciende o la apaga
+	if zumbido == null:
+		zumbido = AudioStreamPlayer.new()
+		zumbido.stream = Sonido.sonidos.get("aura")
+		zumbido.volume_db = -9.0
+		add_child(zumbido)
+	if zumbido.playing:
+		zumbido.stop()
+	else:
+		zumbido.play()
 
 func resaltar(etiqueta: Label) -> void:
 	# la fila del sonido que suena se pone amarilla un momento

@@ -46,7 +46,7 @@ Detalles de las reglas:
 
 ### Sonido y sensación de golpe
 
-- **Sonidos 8-bit** para todo: golpes, paredes, saque, dash, siesta, gorrión, bola de fuego, silbato de falta, punto, victoria, pausa y menús.
+- **Sonidos 8-bit** para todo: golpes, paredes, saque, dash, siesta, gorrión, silbato de falta, punto, victoria, pausa y menús. Y **clips de Dragon Ball** para el super saiyan: la transformación en ultra instinto al coger la bola de fuego y el aura del super saiyan 2 en bucle mientras dura (ver CREDITS.md).
 - **Golpe de fuego:** el juego se congela una centésima y la pantalla tiembla. Un golpe a tope de velocidad también tiene un parón cortito.
 - **Paredes:** salta un polvillo de píxeles en cada rebote.
 - **Gatos:** se aplastan al golpear y se estiran al hacer dash.
@@ -73,9 +73,9 @@ Un gorrión cruza la pista de vez en cuando: el primero en el **toque 8** del pa
 
 ### La bola de fuego
 
-En el **toque 12** del partido aparece una **bola de fuego** encima de la red, y luego otra cada **10 a 20 toques**. Revolotea a lo loco por la pista unos **8 segundos** (parpadea antes de irse). La pelota la atraviesa.
+En el **toque 12** del partido aparece la **bola de fuego** encima de la red, y luego otra cada **10 a 20 toques**. Aunque se llame así, se dibuja como una **esfera del dragón** de 4 estrellas, con un halo dorado que late y destellos, para que se vea que es algo bueno que hay que coger. Revolotea a lo loco por la pista unos **8 segundos** (parpadea antes de irse). La pelota la atraviesa.
 
-- El gato que la toca **se pone en modo super saiyan**: pelo dorado de mechones curvos (como el pixel art de Goku), ojos de anime blancos con el iris verde, cejas rubias de enfadado y un **aura de ki** dorada con lenguas de fuego que tiemblan y rayitas de luz que suben. Sus **2 golpes siguientes** salen al **doble de velocidad**, aunque pasen del tope de la pelota. Al gastarlos, vuelve a ser un gato normal.
+- El gato que la toca **se pone en modo super saiyan**, tapado por un **estallido blanco** con fogonazo en toda la pantalla: el gato entero se vuelve dorado, le salen tres mechones de punta de su propio pelo, ojos de anime blancos con el iris verde, cejas de enfadado y un **aura de ki** dorada con lenguas de fuego que tiemblan y rayitas de luz que suben. Al transformarse suena la **transformación de Goku** y, mientras dura, el **aura**. Sus **2 golpes siguientes** salen al **doble de velocidad**, aunque pasen del tope de la pelota. Al gastarlos, vuelve a ser un gato normal.
 - Tras un golpe de fuego, la pelota **arde** y deja una **estela de llamas** hasta el siguiente golpe normal, que la devuelve a su tope.
 - El saque no gasta golpes de fuego. Si el punto acaba, el gato sigue en super saiyan, pero la bola de fuego que estuviera volando desaparece.
 
@@ -112,9 +112,9 @@ Con los gatos se tuerce menos (hasta 20° si le das de refilón), para no perder
 
 ## Escenas de demostración
 
-En `scenes/demos/` hay una escena por efecto, que lo deja **activo todo el rato** para verlo sin jugar un partido: `demo_saiyan`, `demo_distraido`, `demo_llamas` (pelota en llamas), `demo_bola_fuego`, `demo_hielo` y `demo_niebla`.
+En `scenes/demos/` hay una escena por efecto, que lo deja **activo todo el rato** para verlo sin jugar un partido: `demo_saiyan`, `demo_transformacion` (la esfera va hacia un gato y lo transforma, una y otra vez), `demo_distraido`, `demo_llamas` (pelota en llamas), `demo_bola_fuego`, `demo_hielo` y `demo_niebla`.
 
-Y `demo_sonidos`: una pantalla con todos los sonidos, uno por tecla (de la **Q** a la **F**).
+Y `demo_sonidos`: una pantalla con todos los sonidos, uno por tecla (de la **Q** a la **F**), y con la **G** se enciende y se apaga el zumbido del aura.
 
 - **Cómo se usan:** en el editor, abre la escena con doble clic en el panel *Sistema de archivos* y pulsa **F6** (*Ejecutar escena actual*). F5 sigue lanzando el juego normal.
 - Es un partido de verdad, pero **sin reglas ni puntos**: los gatos se mueven con sus teclas desde el principio.
@@ -141,9 +141,10 @@ res://
 │   ├── seleccion_pelota.gd       elección de pelota
 │   ├── seleccion_clima.gd        elección de clima (con el clima en vivo de fondo)
 │   ├── pajaro.gd                 gorrión que cruza la pista
-│   ├── bola_fuego.gd             bola de fuego que vuela por la pista
-│   ├── llamas.gd                 partículas de fuego pixel art (estela de la pelota y bola de fuego)
-│   ├── saiyan.gd                 pelo de super saiyan, ojos de anime y cejas, dibujados encima del gato
+│   ├── bola_fuego.gd             la bola del power up (dibujada como esfera del dragón) que vuela por la pista
+│   ├── destello.gd               estallido blanco de la transformación
+│   ├── llamas.gd                 partículas de fuego pixel art (estela de la pelota)
+│   ├── saiyan.gd                 super saiyan: dora el sprite del gato y dibuja los mechones, los ojos de anime y las cejas
 │   ├── aura_ki.gd                aura de ki con forma de llama y rayitas de luz, detrás del gato
 │   ├── demos/demo.gd             script de las escenas de demostración
 │   ├── demos/demo_sonidos.gd     pantalla para probar los sonidos con el teclado
@@ -189,7 +190,7 @@ Casi todo se ajusta sin tocar la lógica:
 | Pelo y aura del super saiyan | `scripts/saiyan.gd` (lista `MECHONES` y colores) y `scripts/aura_ki.gd` (`LENGUAS`, tamaños y colores) |
 | Nubes de la niebla | Inspector de **Main** (`nubes_al_empezar`, segundos entre nubes) y colores en `scripts/nube.gd` |
 | Tinte de la pista en cada clima | `scripts/global.gd`, lista `CLIMAS` |
-| Los sonidos | `herramientas/generar_sonidos.py` (se cambia y se vuelve a lanzar: `python herramientas/generar_sonidos.py`) |
+| Los sonidos | `herramientas/generar_sonidos.py` (se cambia y se vuelve a lanzar: `python herramientas/generar_sonidos.py`). Uno con el mismo nombre en `assets/audio/dragon_ball/` manda sobre el sintetizado; esos se recortan con `herramientas/recortar_dragon_ball.gd` |
 | Las mayúsculas con tilde (Á É Í Ó Ú Ü Ñ) | `herramientas/generar_fuente_tildes.py` (se cambia y se vuelve a lanzar) |
 | Temblor y parón de los golpes | `efectos_de_golpe()` en `scripts/main.gd` |
 

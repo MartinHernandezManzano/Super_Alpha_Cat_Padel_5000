@@ -33,6 +33,7 @@ var pajaros_en_pista: int = 0    # casi siempre 0 o 1, pero por si coinciden dos
 # bola de fuego: igual que el pajaro, sale segun los toques del partido
 # el gato que la coge tiene sus 2 golpes siguientes al doble de velocidad
 const BolaFuego = preload("res://scripts/bola_fuego.gd")
+const Destello = preload("res://scripts/destello.gd")
 @export var toques_primer_fuego: int = 12
 @export var toques_entre_fuegos_min: int = 10
 @export var toques_entre_fuegos_max: int = 20
@@ -256,9 +257,29 @@ func soltar_bola_fuego() -> void:
 	print("bola de fuego! (toque ", toques_partido, ", la siguiente en el toque ", proximo_fuego, ")")
 
 func _on_bola_fuego_cogida(jugador: int) -> void:
-	Sonido.tocar("power_up")
-	gato_de(jugador).encender()
+	var gato: Gato = gato_de(jugador)
+	# el estallido blanco tapa al gato justo cuando se transforma
+	var estallido: Node2D = Destello.new()
+	estallido.position = gato.position
+	add_child(estallido)
+	fogonazo()
+	temblor = 4.0
+	# el sonido de la transformacion lo toca el propio gato al encenderse
+	gato.encender()
 	bola_fuego = null
+
+func fogonazo() -> void:
+	# toda la pantalla se pone blanca un momento y vuelve a la normalidad
+	# va en el HUD (un CanvasLayer), asi tapa la pista entera y no tiembla con la camara
+	var blanco := ColorRect.new()
+	blanco.name = "Fogonazo"
+	blanco.color = Color(1, 1, 1, 0.55)
+	blanco.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blanco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$HUD.add_child(blanco)
+	var tween := blanco.create_tween()
+	tween.tween_property(blanco, "color:a", 0.0, 0.3)
+	tween.tween_callback(blanco.queue_free)
 
 func campo_del_ovillo() -> int:
 	# solo cambia de campo cuando el ovillo ha pasado la red entero (centro + radio)

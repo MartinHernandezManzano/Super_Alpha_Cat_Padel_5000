@@ -40,6 +40,13 @@ var textura_distraido: Texture2D
 var golpes_fuego: int = 0       # los que le quedan, 0 = no esta prendido
 var saiyan: Node2D              # pelo y ojos, encima del sprite
 var aura: Node2D                # aura de ki, detras del sprite
+var zumbido: AudioStreamPlayer  # el zumbido del aura, en bucle mientras es super saiyan
+var voz: AudioStreamPlayer      # la transformacion (dura 12 s: hay que poder cortarla si se le pasa antes)
+# las caras del gato en dorado, para el super saiyan (se preparan al elegir gato)
+var textura_dorada: Texture2D
+var textura_dorada_dormido: Texture2D
+var textura_dorada_distraido: Texture2D
+var tween_zumbido: Tween
 # hielo: arranca casi normal, pero al girar derrapa y al frenar o dar la vuelta resbala
 var en_hielo: bool = false
 @export var arranque_hielo: float = 2500.0  # lo que gana por segundo al acelerar hacia donde va
@@ -62,6 +69,17 @@ func _ready() -> void:
 	move_child(aura, 0)
 	saiyan = Saiyan.new()
 	add_child(saiyan)
+	# por si nadie llama a poner_gato (main si lo llama, con las tres caras)
+	textura_dorada = Saiyan.dorar(textura)
+	saiyan.poner_silueta(textura)
+	# reproductor propio para el zumbido (los de Sonido van por turnos y lo cortarian)
+	zumbido = AudioStreamPlayer.new()
+	zumbido.stream = Sonido.sonidos.get("aura")
+	zumbido.volume_db = -9.0
+	add_child(zumbido)
+	voz = AudioStreamPlayer.new()
+	voz.stream = Sonido.sonidos.get("transformacion")
+	add_child(voz)
 	poner_saiyan(false)
 	reiniciar()
 
@@ -104,6 +122,10 @@ func poner_gato(nueva_textura: Texture2D, nuevo_nombre: String, nueva_textura_do
 	nombre = nuevo_nombre
 	textura_dormido = nueva_textura_dormido
 	textura_distraido = nueva_textura_distraido
+	textura_dorada = Saiyan.dorar(textura)
+	textura_dorada_dormido = Saiyan.dorar(textura_dormido)
+	textura_dorada_distraido = Saiyan.dorar(textura_distraido)
+	saiyan.poner_silueta(textura)
 	poner_cara()
 
 func calcular_velocidad(direccion: Vector2, delta: float) -> Vector2:
@@ -213,6 +235,8 @@ func distraer(si: bool) -> void:
 func encender() -> void:
 	# main lo llama cuando el gato coge la bola de fuego
 	golpes_fuego = golpes_por_fuego
+	voz.volume_db = 0.0
+	voz.play()
 	poner_saiyan(true)
 	print("jugador ", jugador, " se ha puesto super saiyan")
 
@@ -247,15 +271,39 @@ func cambiar_forma(escala: Vector2) -> void:
 func poner_saiyan(si: bool) -> void:
 	saiyan.visible = si
 	aura.visible = si
+	poner_cara()
+	if tween_zumbido:
+		tween_zumbido.kill()
+	if si:
+		zumbido.volume_db = -9.0
+		if not zumbido.playing:
+			zumbido.play()
+	elif zumbido.playing or voz.playing:
+		# el aura y la transformacion se apagan poco a poco (bajando el volumen) y luego se paran
+		tween_zumbido = create_tween().set_parallel()
+		tween_zumbido.tween_property(zumbido, "volume_db", -40.0, 0.4)
+		tween_zumbido.tween_property(voz, "volume_db", -40.0, 0.4)
+		tween_zumbido.chain().tween_callback(zumbido.stop)
+		tween_zumbido.tween_callback(voz.stop)
 
 func poner_cara() -> void:
-	# dormido manda sobre distraido, y si no, su cara normal
+	# dormido manda sobre distraido, y si no, su cara normal. en super saiyan, las mismas pero doradas
+	var dorado: bool = golpes_fuego > 0 and textura_dorada != null
 	if tiempo_sueno > 0 and textura_dormido:
-		$Sprite2D.texture = textura_dormido
+		if dorado:
+			$Sprite2D.texture = textura_dorada_dormido
+		else:
+			$Sprite2D.texture = textura_dormido
 	elif distraido and textura_distraido:
-		$Sprite2D.texture = textura_distraido
+		if dorado:
+			$Sprite2D.texture = textura_dorada_distraido
+		else:
+			$Sprite2D.texture = textura_distraido
 	else:
-		$Sprite2D.texture = textura
+		if dorado:
+			$Sprite2D.texture = textura_dorada
+		else:
+			$Sprite2D.texture = textura
 
 func actualizar_barra() -> void:
 	$Barra.value = estamina

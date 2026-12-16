@@ -40,15 +40,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	# cerrado no hace nada (la tecla Esc que lo abre la lee main)
 	if not visible:
 		return
+	# ojo: primero se marca la tecla como usada y despues se avisa. con R y Q main cambia de escena
+	# en el mismo momento, este menu sale del arbol y get_viewport() ya da null
 	if event.is_action_pressed("ui_cancel"):
-		seguir.emit()
 		get_viewport().set_input_as_handled()
+		seguir.emit()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		# "as" lo trata como tecla (como un cast de java) para poder mirar cual es
 		var tecla: InputEventKey = event as InputEventKey
 		if tecla.keycode == KEY_R:
+			get_viewport().set_input_as_handled()
 			revancha.emit()
-			get_viewport().set_input_as_handled()
 		elif tecla.keycode == KEY_Q:
-			salir.emit()
 			get_viewport().set_input_as_handled()
+			salir.emit()

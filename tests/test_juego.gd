@@ -8,6 +8,8 @@ extends Node
 const ESCENA_MAIN = preload("res://scenes/main.tscn")
 const Pajaro = preload("res://scripts/pajaro.gd")
 const Nube = preload("res://scripts/nube.gd")
+const Saiyan = preload("res://scripts/saiyan.gd")
+const Destello = preload("res://scripts/destello.gd")
 
 var pasadas: int = 0
 var fallidas: int = 0
@@ -30,6 +32,9 @@ func _ready() -> void:
 	await prueba_fuego_fin_de_punto_quita_la_bola()
 	await prueba_fuego_gato_super_saiyan()
 	await prueba_fuego_bola_revolotea()
+	await prueba_fuego_gato_dorado()
+	await prueba_fuego_estallido_al_transformarse()
+	await prueba_fuego_esfera_sin_llamas()
 	await prueba_clima_dia_cambia_de_direccion_al_instante()
 	await prueba_clima_hielo_resbala()
 	await prueba_clima_hielo_se_aplica_a_los_dos()
@@ -49,9 +54,12 @@ func _ready() -> void:
 	await prueba_reiniciar_despierta_al_gato()
 	await prueba_mismo_golpe_cuenta_una_vez()
 	await prueba_sonidos_cargan()
+	await prueba_super_saiyan_suena()
+	await prueba_sonidos_dragon_ball()
 	await prueba_cartel_tres_paredes()
 	await prueba_cartel_otras_faltas()
 	await prueba_pausa()
+	await prueba_pausa_revancha_y_salir()
 	await prueba_final_con_revancha()
 	await prueba_mayusculas_con_tilde()
 	await prueba_golpe_de_fuego_tiembla()
@@ -299,6 +307,82 @@ func prueba_fuego_gato_super_saiyan() -> void:
 	comprobar(gato.saiyan.visible, "con 1 golpe todavia es super saiyan")
 	gato.gastar_golpe_fuego()
 	comprobar(not gato.saiyan.visible and not gato.aura.visible, "gastados los 2 golpes vuelve a la normalidad")
+	await cerrar(main)
+
+func es_dorado(textura: Texture2D) -> bool:
+	# mira la frente del gato (filas 8 a 14 de la plantilla de 32x32): al menos la mitad amarilla
+	# (no basta un pixel: en los atigrados puede caer en una raya, que se vuelve naranja)
+	var imagen: Image = textura.get_image()
+	var amarillas: int = 0
+	var total: int = 0
+	for fila in range(8, 15):
+		for col in range(6, 26):
+			var color: Color = imagen.get_pixel(col * 2, fila * 2)
+			if color.a > 0.5:
+				total += 1
+				if color.r > 0.9 and color.g > 0.75 and color.b < 0.6:
+					amarillas += 1
+	return total > 0 and amarillas * 2 >= total
+
+func prueba_fuego_gato_dorado() -> void:
+	print("F-08 Fuego: el super saiyan vuelve dorado al gato entero (tambien dormido) y luego recupera su color")
+	var main = await nuevo_partido()
+	var gato = main.get_node("Player1")
+	var sprite: Sprite2D = gato.get_node("Sprite2D")
+	comprobar(sprite.texture == gato.textura and not es_dorado(sprite.texture), "al empezar tiene su color")
+	gato.encender()
+	comprobar(sprite.texture != gato.textura and es_dorado(sprite.texture), "al encenderse se vuelve dorado")
+	var original: Image = gato.textura.get_image()
+	var dorada: Image = sprite.texture.get_image()
+	var misma_forma: bool = original.get_size() == dorada.get_size()
+	if misma_forma:
+		for y in range(0, 64, 2):
+			for x in range(0, 64, 2):
+				if (original.get_pixel(x, y).a > 0.5) != (dorada.get_pixel(x, y).a > 0.5):
+					misma_forma = false
+	comprobar(misma_forma, "con la misma silueta (solo cambia el color)")
+	gato.dormir()
+	comprobar(sprite.texture != gato.textura_dormido and es_dorado(sprite.texture), "dormido tambien es dorado")
+	gato.despertar()
+	gato.gastar_golpe_fuego()
+	gato.gastar_golpe_fuego()
+	comprobar(sprite.texture == gato.textura, "gastados los 2 golpes vuelve a su color")
+	var todos: bool = true
+	for i in Global.TEXTURAS.size():
+		if not es_dorado(Saiyan.dorar(Global.TEXTURAS[i])):
+			todos = false
+			print("    no se dora ", Global.NOMBRES[i])
+	comprobar(todos, "los " + str(Global.TEXTURAS.size()) + " gatos se doran")
+	await cerrar(main)
+
+func prueba_fuego_estallido_al_transformarse() -> void:
+	print("F-09 Fuego: al coger la esfera sale un estallido blanco en el gato y un fogonazo en la pantalla, y luego se van")
+	var main = await nuevo_partido()
+	var gato = main.get_node("Player1")
+	main.soltar_bola_fuego()
+	main.bola_fuego._on_body_entered(gato)
+	var estallido: Node2D = null
+	for hijo in main.get_children():
+		if hijo.get_script() == Destello:
+			estallido = hijo
+	comprobar(estallido != null, "sale el estallido")
+	comprobar(estallido != null and estallido.position == gato.position, "justo en el gato")
+	comprobar(main.get_node("HUD").has_node("Fogonazo"), "y un fogonazo blanco en toda la pantalla")
+	comprobar(main.temblor > 0.0, "la pantalla tiembla un poco")
+	await get_tree().create_timer(0.7).timeout
+	comprobar(not is_instance_valid(estallido), "el estallido se borra solo")
+	comprobar(not main.get_node("HUD").has_node("Fogonazo"), "y el fogonazo tambien")
+	await cerrar(main)
+
+func prueba_fuego_esfera_sin_llamas() -> void:
+	print("F-10 Fuego: la bola del power up es una esfera del dragon: ya no lleva llamas (no tiene que parecer peligrosa)")
+	var main = await nuevo_partido()
+	main.soltar_bola_fuego()
+	var llamas: int = 0
+	for hijo in main.bola_fuego.get_children():
+		if hijo is CPUParticles2D:
+			llamas += 1
+	comprobar(llamas == 0, "sin llamas")
 	await cerrar(main)
 
 func prueba_fuego_bola_revolotea() -> void:
@@ -646,6 +730,53 @@ func prueba_sonidos_cargan() -> void:
 	var reproductor: AudioStreamPlayer = Sonido.tocar("golpe")
 	comprobar(reproductor != null and reproductor.playing, "al tocar un sonido, suena")
 
+func se_repite(sonido: AudioStream) -> bool:
+	# un wav y un mp3 dicen de forma distinta si van en bucle
+	if sonido is AudioStreamWAV:
+		return sonido.loop_mode == AudioStreamWAV.LOOP_FORWARD
+	if sonido is AudioStreamMP3:
+		return sonido.loop
+	return false
+
+func prueba_super_saiyan_suena() -> void:
+	print("A-03 Sonido: al ponerse super saiyan suena la transformacion y zumba el aura hasta que se le pasa")
+	comprobar(Sonido.NOMBRES.has("transformacion") and Sonido.NOMBRES.has("aura"), "existen los sonidos de transformacion y de aura")
+	comprobar(not Sonido.NOMBRES.has("power_up"), "el power up de antes ya no esta (lo sustituye la transformacion)")
+	var aura: AudioStream = Sonido.sonidos.get("aura")
+	comprobar(aura != null and se_repite(aura), "el aura se repite en bucle")
+	var main = await nuevo_partido()
+	var gato = main.get_node("Player1")
+	comprobar(not gato.zumbido.playing and not gato.voz.playing, "un gato normal no suena")
+	gato.encender()
+	comprobar(gato.voz.playing and gato.voz.stream == Sonido.sonidos.get("transformacion"), "al encenderse suena la transformacion")
+	comprobar(gato.zumbido.playing and gato.zumbido.stream == aura, "y zumba el aura")
+	gato.gastar_golpe_fuego()
+	comprobar(gato.zumbido.playing, "con 1 golpe todavia zumba")
+	gato.gastar_golpe_fuego()
+	await get_tree().create_timer(0.6).timeout
+	comprobar(not gato.zumbido.playing, "gastados los 2 golpes el zumbido se apaga")
+	comprobar(not gato.voz.playing, "y la transformacion tambien, aunque no hubiera acabado (dura 12 s)")
+	await cerrar(main)
+
+func prueba_sonidos_dragon_ball() -> void:
+	print("A-04 Sonido: los clips de dragon ball (transformacion y aura) salen de su carpeta, recortados; el golpe de fuego es el sintetizado (sin kamehameha)")
+	var bien: bool = true
+	for nombre in ["transformacion", "aura"]:
+		var sonido: AudioStream = Sonido.sonidos.get(nombre)
+		if sonido == null or not sonido.resource_path.begins_with("res://assets/audio/dragon_ball/"):
+			bien = false
+			print("    ", nombre, " no sale de assets/audio/dragon_ball")
+	comprobar(bien, "los dos salen de assets/audio/dragon_ball")
+	comprobar(Sonido.sonidos.get("golpe").resource_path == "res://assets/audio/golpe.wav", "los demas siguen siendo los sintetizados")
+	comprobar(Sonido.sonidos.get("golpe_fuego").resource_path == "res://assets/audio/golpe_fuego.wav", "el golpe de fuego ya no es el kamehameha: vuelve el sintetizado")
+	var transformacion: AudioStream = Sonido.sonidos.get("transformacion")
+	comprobar(transformacion != null and transformacion.get_length() < 5.0, "la transformacion esta recortada a su primera parte (menos de 5 s)")
+	var aura: AudioStream = Sonido.sonidos.get("aura")
+	comprobar(aura is AudioStreamWAV and aura.get_length() > 5.0 and aura.get_length() < 12.0, "el aura es un trozo del zumbido (entre 5 y 12 s), no el clip entero de 15 s")
+	var reproductor: AudioStreamPlayer = Sonido.tocar("transformacion")
+	comprobar(reproductor != null and reproductor.pitch_scale == 1.0, "a los clips no se les cambia el tono (llevan voces)")
+	reproductor.stop()
+
 # --- pantalla: cartel, pausa y revancha ---
 
 func prueba_cartel_tres_paredes() -> void:
@@ -689,6 +820,40 @@ func prueba_pausa() -> void:
 	comprobar(not get_tree().paused, "al seguir, todo vuelve a moverse")
 	comprobar(not main.menu_pausa.visible, "y se quita el menu")
 	await cerrar(main)
+
+func prueba_pausa_revancha_y_salir() -> void:
+	print("H-06 Pantalla: en la pausa, R y Q acaban con la tecla antes de avisar (al avisar, main cambia de escena y el menu ya no esta)")
+	for tecla in [KEY_R, KEY_Q]:
+		var main = await nuevo_partido()
+		var menu = main.menu_pausa
+		main.pausar(true)
+		# en vez de cambiar de escena de verdad, quitamos el menu del arbol, que es lo que le pasa al cambiar
+		var senal: Signal = menu.revancha
+		if tecla == KEY_Q:
+			senal = menu.salir
+		for conexion in senal.get_connections():
+			senal.disconnect(conexion["callable"])
+		var avisos: Array[bool] = []
+		senal.connect(func():
+			avisos.append(menu.get_viewport().is_input_handled())
+			main.remove_child(menu))
+		# soltar una tecla que nadie usa, para que el viewport olvide la ultima tecla usada
+		# (con el raton no vale: el fondo del menu tapa la pantalla y se lo queda)
+		var nada := InputEventKey.new()
+		nada.keycode = KEY_F24
+		nada.pressed = false
+		get_viewport().push_input(nada)
+		comprobar(not get_viewport().is_input_handled(), "(el viewport empieza sin ninguna tecla usada)")
+		var evento := InputEventKey.new()
+		evento.keycode = tecla
+		evento.pressed = true
+		menu._unhandled_input(evento)
+		var nombre: String = OS.get_keycode_string(tecla)
+		comprobar(avisos.size() == 1, nombre + " avisa a main una vez")
+		comprobar(avisos.size() == 1 and avisos[0], nombre + " ya ha marcado la tecla como usada cuando avisa")
+		main.add_child(menu)
+		main.pausar(false)
+		await cerrar(main)
 
 func prueba_final_con_revancha() -> void:
 	print("H-04 Pantalla: al acabar el partido se ofrece la revancha")

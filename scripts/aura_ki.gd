@@ -8,14 +8,14 @@ extends Node2D
 
 const CELDA: float = 2.0
 const CENTRO: float = 6.0        # altura de la parte mas ancha (el gato va de -32 a 32)
-const ANCHO: float = 50.0        # medio ancho
-const ALTO_ARRIBA: float = 68.0  # lo que sube la cupula desde el centro, sin contar las lenguas
-const ALTO_ABAJO: float = 34.0   # lo que baja desde el centro
+const ANCHO: float = 42.0        # medio ancho
+const ALTO_ARRIBA: float = 50.0  # lo que sube la cupula desde el centro, sin contar las lenguas
+const ALTO_ABAJO: float = 30.0   # lo que baja desde el centro
 # lenguas de arriba: donde estan (de -1, el borde izquierdo, a 1, el derecho) y lo que suben
 const LENGUAS = [
-	{"donde": -0.5, "alto": 26.0},
-	{"donde": 0.0, "alto": 40.0},
-	{"donde": 0.5, "alto": 26.0},
+	{"donde": -0.5, "alto": 16.0},
+	{"donde": 0.0, "alto": 26.0},
+	{"donde": 0.5, "alto": 16.0},
 ]
 # colores medio transparentes: el borde casi opaco (dorado por fuera, claro por dentro) y el relleno flojito
 const BORDE_FUERA := Color(1.0, 0.75, 0.15, 0.95)
@@ -37,7 +37,7 @@ func _ready() -> void:
 	rayos.lifetime = 0.45
 	rayos.local_coords = false
 	rayos.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	rayos.emission_rect_extents = Vector2(36, 22)
+	rayos.emission_rect_extents = Vector2(30, 20)
 	rayos.position = Vector2(0, 10)
 	rayos.direction = Vector2(0, -1)
 	rayos.spread = 0.0

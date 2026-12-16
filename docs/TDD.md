@@ -108,6 +108,9 @@ En Windows hay que usar el ejecutable de consola de Godot, el que acaba en `_con
 | F-05 | Fuego | Al acabar el punto, la bola de fuego que estaba volando desaparece | `prueba_fuego_fin_de_punto_quita_la_bola` | Requisito de la bola de fuego |
 | F-06 | Fuego | El gato prendido se pone super saiyan (pelo, ojos y aura detrás del sprite) y vuelve a la normalidad al gastar los 2 golpes | `prueba_fuego_gato_super_saiyan` | Requisito del super saiyan |
 | F-07 | Fuego | La bola de fuego revolotea: recorre más de 250 px en 1 s, cambia de rumbo y no sale de la pista | `prueba_fuego_bola_revolotea` | Petición de Martín tras jugar |
+| F-08 | Fuego | En super saiyan el gato entero se vuelve dorado, con la misma silueta (también dormido), y al gastar los 2 golpes recupera su color; los 6 gatos se doran | `prueba_fuego_gato_dorado` | Petición de Martín: gato entero dorado en vez de pelo con corona |
+| F-09 | Fuego | Al coger la esfera sale un estallido blanco justo en el gato, un fogonazo en toda la pantalla y un temblor; los dos se borran solos | `prueba_fuego_estallido_al_transformarse` | Petición de Martín: "bomba blanca" al transformarse |
+| F-10 | Fuego | La bola del power up ya no lleva llamas (ahora es una esfera del dragón; lo demás del dibujo se revisa en capturas) | `prueba_fuego_esfera_sin_llamas` | Petición de Martín: que se vea que da un power up |
 | T-01 | Clima | De día el gato cambia de dirección al instante | `prueba_clima_dia_cambia_de_direccion_al_instante` | Requisito del clima |
 | T-02 | Clima | En hielo arranca rápido (0,15 s), derrapa al girar, tarda en dar la vuelta y en frenar | `prueba_clima_hielo_resbala` | Requisito del clima y fallo 4 |
 | T-03 | Clima | El clima elegido se aplica: hielo a los dos gatos; de día ni hielo ni nubes | `prueba_clima_hielo_se_aplica_a_los_dos` | Requisito del clima |
@@ -126,12 +129,15 @@ En Windows hay que usar el ejecutable de consola de Godot, el que acaba en `_con
 | E-03 | Siesta | Un dash sin estamina duerme al gato y le pone la cara de dormido | `prueba_dash_sin_estamina_se_duerme` | Requisito de la siesta |
 | E-04 | Siesta | Al empezar el punto, el gato está despierto, con la estamina llena y su cara normal | `prueba_reiniciar_despierta_al_gato` | Requisito de la siesta |
 | P-01 | Pelota | El mismo contacto repetido en menos de 0,3 s cuenta como un solo toque | `prueba_mismo_golpe_cuenta_una_vez` | Fallo 3 |
-| A-01 | Audio | Los 14 sonidos existen y cargan (entre ellos el golpe de fuego y la falta), no hay maullido y al tocar uno suena | `prueba_sonidos_cargan` | Arreglos rápidos: sonido; sin maullidos, a petición de Martín |
+| A-01 | Audio | Los 15 sonidos existen y cargan (entre ellos el golpe de fuego y la falta), no hay maullido y al tocar uno suena | `prueba_sonidos_cargan` | Arreglos rápidos: sonido; sin maullidos, a petición de Martín |
+| A-03 | Audio | Al ponerse super saiyan suena la transformación (ya no hay power up) y el aura zumba en bucle, cada una con un reproductor propio del gato; con 1 golpe sigue y al gastar los 2 se apagan las dos (aunque la transformación no haya acabado) | `prueba_super_saiyan_suena` | Petición de Martín: el sonido de Dragon Ball |
+| A-04 | Audio | La transformación y el aura salen de `assets/audio/dragon_ball/`, los demás (también el golpe de fuego, ya sin kamehameha) siguen sintetizados; la transformación está recortada (< 5 s), el aura es un trozo del zumbido (5–12 s, en wav para el bucle) y a los clips no se les cambia el tono | `prueba_sonidos_dragon_ball` | Petición de Martín: clips de Dragon Ball; luego, que no se pisen al repetirse y fuera el kamehameha |
 | H-01 | Pantalla | Con 3 paredes sale un cartel "¡3 PAREDES!" con "PUNTO PARA <GATO>", y se quita al volver al saque | `prueba_cartel_tres_paredes` | Arreglos rápidos: motivo del punto |
 | H-02 | Pantalla | El cartel dice "¡DOBLE TOQUE!" o "¡NO LA HA TOCADO!" según la falta | `prueba_cartel_otras_faltas` | Arreglos rápidos: motivo del punto |
 | H-03 | Pantalla | Esc pausa el juego y enseña el menú; al seguir, todo vuelve | `prueba_pausa` | Arreglos rápidos: pausa |
 | H-04 | Pantalla | Al ganar, el mensaje explica la revancha y cómo volver a elegir gatos | `prueba_final_con_revancha` | Arreglos rápidos: revancha |
 | H-05 | Pantalla | La fuente del juego lleva delante Tildes Gato (solo Á É Í Ó Ú Ü Ñ) y Press Start 2P de respaldo, con la misma altura de línea | `prueba_mayusculas_con_tilde` | Petición de Martín: tildes en mayúscula |
+| H-06 | Pantalla | En la pausa, R (revancha) y Q (salir al menú) marcan la tecla como usada **antes** de avisar a Main, porque al avisar Main cambia de escena y el menú sale del árbol | `prueba_pausa_revancha_y_salir` | Fallo n.º 5: R y Q rompían el juego |
 | J-01 | Golpes | El golpe de fuego congela el tiempo un instante y hace temblar la pantalla; el normal no; luego todo vuelve | `prueba_golpe_de_fuego_tiembla` | Arreglos rápidos: sensación de golpe |
 | J-02 | Golpes | El gato se aplasta al golpear y vuelve a su forma | `prueba_gato_se_aplasta_al_golpear` | Arreglos rápidos: sensación de golpe |
 | J-03 | Golpes | Al rebotar en la pared salta polvillo (choque físico real contra la pared de arriba) | `prueba_polvillo_en_la_pared` | Arreglos rápidos: sensación de golpe |
@@ -146,6 +152,7 @@ Cada fallo que aparece jugando se reproduce primero con una prueba (rojo), se co
 | 2 | Con izquierda y derecha pulsadas, el gato se quedaba quieto | `Input.get_vector` suma -1 + 1 = 0 | Lectura por eje que recuerda la tecla que manda | C-01 |
 | 3 | El rugby daba falta al tocar una sola vez tu pared | Al girar, rozaba la misma pared varios fotogramas y cada roce contaba | Un mismo choque (pared o gato) en menos de 0,3 s cuenta una vez | P-01 |
 | 4 | En el hielo los gatos tardaban mucho en arrancar | Toda la velocidad cambiaba despacio (`move_toward` con el mismo agarre para acelerar y frenar) | La velocidad se parte en "hacia donde quiere ir" (acelera rápido con `arranque_hielo`) y "de lado o al revés" (se pierde despacio con `agarre_hielo`) | T-02 |
+| 5 | En la pausa, R y Q paraban el juego con un error ("Cannot call method 'set_input_as_handled' on a null value") | El menú avisaba con su señal y luego llamaba a `get_viewport()`, pero al avisar Main ya había cambiado de escena: el menú estaba fuera del árbol y no tenía viewport | Marcar la tecla como usada antes de emitir la señal | H-06 |
 
 ## 7. Registro de ejecuciones
 
@@ -168,6 +175,22 @@ Cada fallo que aparece jugando se reproduce primero con una prueba (rojo), se co
 | 2026-12-16 | 4.7.2 headless | 120 / 121 | Rojo: A-01 ahora pide que no haya maullido (A-02, la del tono de cada gato, se retira) |
 | 2026-12-16 | 4.7.2 headless | 121 / 122 | Rojo de H-05 con la fuente vieja puesta en `project.godot` (la nueva ya estaba hecha y vista en captura) |
 | 2026-12-16 | 4.7.2 headless | 126 / 126 | Sin maullidos y con la fuente de las tildes |
+| 2026-12-16 | 4.7.2 headless | 126 / 129 + error | Rojo de A-03: no existen la transformación ni el aura, y el gato no tiene `zumbido` |
+| 2026-12-16 | 4.7.2 headless | 134 / 134 | Transformación y zumbido del aura; pelo del super saiyan más pequeño (lo visual, revisado en capturas) |
+| 2026-12-16 | 4.7.2 headless | No compila (rojo) | F-08 antes de existir `Saiyan.dorar()` |
+| 2026-12-16 | 4.7.2 headless | 137 / 140 | F-08 fallaba por la prueba: miraba un solo píxel de la frente y en los atigrados cae en una raya (naranja). Ahora mira toda la frente |
+| 2026-12-16 | 4.7.2 headless | 140 / 140 | Gato entero dorado en super saiyan |
+| 2026-12-16 | 4.7.2 headless | 136 / 138 + error | Rojo de A-03 (el gato aún no tiene `voz`) y A-04 (aún no hay mp3) |
+| 2026-12-16 | 4.7.2 headless | 144 / 144 | Clips de Dragon Ball en mp3, con los sintetizados de respaldo |
+| 2026-12-16 | 4.7.2 headless | No compila (rojo) | F-09 antes de existir `destello.gd` |
+| 2026-12-16 | 4.7.2 headless | 151 / 151 | Esfera del dragón, estallido blanco y fogonazo |
+| 2026-12-16 | 4.7.2 headless | 151 / 151 | Tinsel repintado como blue point (F-08 sigue dorándolo) |
+| 2026-12-16 | 4.7.2 headless | 150 / 153 | Rojo de A-04: los clips aún son los mp3 enteros |
+| 2026-12-16 | 4.7.2 headless | 153 / 153 | Clips recortados: transformación de 3,8 s y aura en bucle de 9 s sin costura |
+| 2026-12-16 | 4.7.2 headless | 153 / 154 | Rojo de A-04: el golpe de fuego aún es el kamehameha |
+| 2026-12-16 | 4.7.2 headless | 154 / 154 | Fuera el kamehameha: el golpe de fuego vuelve al sintetizado |
+| 2026-12-16 | 4.7.2 headless | 158 / 160 + 2 errores | Rojo de H-06: R y Q de la pausa dan `SCRIPT ERROR` (viewport null) |
+| 2026-12-16 | 4.7.2 headless | 160 / 160 | Pausa arreglada; además, partido real abierto desde una escena temporal: R, Q, Espacio y Esc del final, en mitad del punto, en super saiyan, en el parón y con esfera y gorrión volando, sin errores |
 
 **Comprobación por mutaciones** (2026-12-16). En cada una se rompió un solo punto del código y se volvió a ejecutar la batería:
 
@@ -192,7 +215,7 @@ Cada fallo que aparece jugando se reproduce primero con una prueba (rojo), se co
 | Vuelo de la bola de fuego y que un gato la coja de verdad (choque físico) | Depende de la física; se prueba la señal llamando a `_on_body_entered` | Jugando |
 | Animación del marcador y mensajes | Visual | Jugando |
 | Que los sonidos suenen bien | Hay que escucharlos | Con `scenes/demos/demo_sonidos.tscn` (F6) |
-| Que la revancha recargue la escena y R/Q del menú de pausa | `reload_current_scene` recargaría la escena de pruebas | Jugando |
+| Que la revancha recargue la escena de verdad | `reload_current_scene` recargaría la escena de pruebas (H-06 prueba el menú quitándolo del árbol en vez de cambiar de escena) | Jugando, o con una escena temporal que abra `main.tscn` y simule las teclas con `Input.parse_input_event` |
 | Recuperación de estamina en el tiempo | Fácil de añadir: medir la estamina tras X segundos quieto o moviéndose | Pendiente |
 
 **Próximas pruebas previstas:** las de cada mecánica nueva, escritas **antes** de programarla.

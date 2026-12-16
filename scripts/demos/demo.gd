@@ -8,10 +8,11 @@ extends Node
 const ESCENA_MAIN = preload("res://scenes/main.tscn")
 const Gato = preload("res://scripts/gato.gd")
 
-@export_enum("saiyan", "distraido", "llamas", "bola_fuego", "hielo", "niebla") var efecto: String = "saiyan"
+@export_enum("saiyan", "transformacion", "distraido", "llamas", "bola_fuego", "hielo", "niebla") var efecto: String = "saiyan"
 
 const CARTELES = {
 	"saiyan": "SUPER SAIYAN",
+	"transformacion": "TRANSFORMACIÓN",
 	"distraido": "GATOS DISTRAIDOS",
 	"llamas": "PELOTA EN LLAMAS",
 	"bola_fuego": "BOLA DE FUEGO",
@@ -42,14 +43,49 @@ func _ready() -> void:
 	if efecto == "saiyan" or efecto == "llamas" or efecto == "bola_fuego":
 		main.get_node("Ovillo").sacar(Vector2(1, 0.6).normalized(), gato1)
 	poner_cartel()
+	if efecto == "transformacion":
+		# sin await: el ciclo va a su aire mientras la escena sigue funcionando
+		ciclo_transformacion()
+
+func ciclo_transformacion() -> void:
+	# la esfera del dragon aparece al lado de un gato, va hacia el y lo transforma.
+	# se queda un rato en super saiyan, vuelve a la normalidad y le toca al otro. sin fin
+	while is_inside_tree():
+		for gato in [gato1, gato2]:
+			await get_tree().create_timer(1.0).timeout
+			main.soltar_bola_fuego()
+			var esfera: Area2D = main.bola_fuego
+			# quieta: solo se mueve con el tween de abajo
+			esfera.velocidad = 0.0
+			esfera.aleteo = 0.0
+			esfera.duracion = 100.0
+			# sale por el lado de la red (el 1 juega a la izquierda, el 2 a la derecha)
+			var lado: float = 1.0
+			if gato == gato2:
+				lado = -1.0
+			esfera.position = gato.position + Vector2(140.0 * lado, -40.0)
+			# un tween lleva la esfera hasta el gato; al tocarlo se transforma (lo hace main, como en el partido)
+			var tween := esfera.create_tween()
+			tween.tween_property(esfera, "position", gato.position, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			await get_tree().create_timer(1.3).timeout
+			# por si el gato se ha apartado y no la ha cogido
+			if is_instance_valid(esfera):
+				esfera.queue_free()
+			# un rato en super saiyan y luego se le pasa (como si gastara su ultimo golpe)
+			await get_tree().create_timer(3.0).timeout
+			if gato.golpes_fuego > 0:
+				gato.golpes_fuego = 1
+				gato.gastar_golpe_fuego()
 
 func _process(delta: float) -> void:
 	if efecto == "saiyan":
-		# siempre con golpes de fuego: en cuanto gasta los 2, se vuelve a encender
-		if gato1.golpes_fuego == 0:
-			gato1.encender()
-		if gato2.golpes_fuego == 0:
-			gato2.encender()
+		# se transforman una vez (con su sonido) y luego se les rellenan los golpes en silencio,
+		# sin dejar que lleguen a 0: si se volvieran a encender, la transformacion sonaria cada 2 golpes
+		for gato in [gato1, gato2]:
+			if gato.golpes_fuego == 0:
+				gato.encender()
+			elif gato.golpes_fuego < gato.golpes_por_fuego:
+				gato.golpes_fuego = gato.golpes_por_fuego
 	elif efecto == "distraido":
 		# un pajaro cada 2 s para que se vea, y los gatos distraidos todo el rato
 		tiempo_pajaro -= delta

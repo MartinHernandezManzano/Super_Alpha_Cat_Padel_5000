@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://be5mp7md47qt5"
-path="res://.godot/imported/power_up.wav-0d2f96bf9bd7c85edbcf4c6d0ffa2d52.sample"
+uid="uid://cbg510hy4l7jb"
+path="res://.godot/imported/aura.wav-68755c30ccba749551e7ecf302f9d06d.sample"
 
 [deps]
 
-source_file="res://assets/audio/power_up.wav"
-dest_files=["res://.godot/imported/power_up.wav-0d2f96bf9bd7c85edbcf4c6d0ffa2d52.sample"]
+source_file="res://assets/audio/aura.wav"
+dest_files=["res://.godot/imported/aura.wav-68755c30ccba749551e7ecf302f9d06d.sample"]
 
 [params]
 

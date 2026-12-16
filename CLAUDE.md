@@ -34,9 +34,9 @@ res://
 │   │   ├── seleccion.tscn        elección de gatos: ESCENA PRINCIPAL del proyecto
 │   │   ├── seleccion_pelota.tscn elección de pelota
 │   │   └── seleccion_clima.tscn  elección de clima (copiada a mano de la de pelota, sin uid)
-│   └── demos/demo_*.tscn         una escena por efecto, siempre activo (F6): saiyan, distraido, llamas,
-│                                 bola_fuego, hielo, niebla. Todas con scripts/demos/demo.gd y su export `efecto`.
-│                                 Y demo_sonidos.tscn (scripts/demos/demo_sonidos.gd): un sonido por tecla (Q..F)
+│   └── demos/demo_*.tscn         una escena por efecto, siempre activo (F6): saiyan, transformacion, distraido,
+│                                 llamas, bola_fuego, hielo, niebla. Todas con scripts/demos/demo.gd y su export `efecto`.
+│                                 Y demo_sonidos.tscn (scripts/demos/demo_sonidos.gd): un sonido por tecla (Q..F; G enciende y apaga el zumbido del aura)
 ├── scripts/
 │   ├── main.gd                   el cerebro: reglas, saque, marcador, iguales/ventaja, fin de partido
 │   ├── gato.gd                   movimiento, lectura de teclas, dash, estamina, siesta
@@ -45,9 +45,10 @@ res://
 │   ├── seleccion_pelota.gd       elección de pelota
 │   ├── seleccion_clima.gd        elección de clima, con el clima en vivo en el fondo
 │   ├── pajaro.gd                 gorrión que cruza la pista y distrae (se crea desde código, sin escena)
-│   ├── bola_fuego.gd             Area2D que vuela por la pista; emite cogida(jugador) (desde código)
-│   ├── llamas.gd                 CPUParticles2D de fuego pixel art: estela de la pelota y bola de fuego (desde código)
-│   ├── saiyan.gd                 pelo dorado (MECHONES curvos de bézier rasterizados a celdas de 2 px), ojos de anime y cejas, encima del sprite
+│   ├── bola_fuego.gd             Area2D que vuela por la pista, dibujada como esfera del dragón; emite cogida(jugador) (desde código)
+│   ├── destello.gd               estallido blanco al transformarse: círculo que crece, se vacía y se borra solo (desde código)
+│   ├── llamas.gd                 CPUParticles2D de fuego pixel art: estela de la pelota (desde código)
+│   ├── saiyan.gd                 `dorar(textura)` (static) hace la versión dorada del sprite; el nodo dibuja 3 MECHONES de bézier que se funden con la cabeza (`poner_silueta`), ojos de anime y cejas
 │   ├── aura_ki.gd                aura de ki (llama dorada semitransparente con 3 lenguas, redibujada a 15 fps) + rayitas, detrás del sprite
 │   ├── demos/demo.gd             monta main.tscn sin reglas y fuerza un efecto en _process
 │   ├── escarcha.gd               dibujo del hielo con _draw, hijo de la Pista (desde código)
@@ -60,10 +61,12 @@ res://
 │   ├── sprites/                  gatos 64×64 (normal, _dormido y _distraido), pelotas (ovillo 32, basket 40, béisbol 24,
 │   │                             rugby 40×26), pajaro.png (hoja de 2 fotogramas de aleteo, 72×30)
 │   ├── audio/                    15 .wav 8-bit generados con herramientas/generar_sonidos.py (nombres = Sonido.NOMBRES)
+│   │                             y dragon_ball/: clips de Dragon Ball (transformacion.wav, aura.wav) que mandan sobre el .wav sintetizado
 │   └── fonts/                    fuente_juego.tres = FUENTE POR DEFECTO de toda la GUI (project.godot, theme/custom_font):
 │                                 FontVariation con TildesGato-Regular.ttf delante y PressStart2P-Regular.ttf de fallback
 ├── herramientas/generar_sonidos.py  sintetiza los sonidos (python sin librerías); relanzarlo tras cambiarlo
 ├── herramientas/generar_fuente_tildes.py  escribe TildesGato-Regular.ttf a mano (tablas TrueType, sin librerías)
+├── herramientas/recortar_dragon_ball.gd  recorta los clips originales (herramientas/dragon_ball/, con .gdignore) a assets/audio/dragon_ball
 ├── tests/test_juego.gd/.tscn     pruebas automáticas (ver docs/TDD.md)
 └── docs/
     ├── TDD.md                    metodología de pruebas, catálogo, fallos y registro de ejecuciones
@@ -81,8 +84,11 @@ La regla de oro es que **los objetos avisan y solo Main decide**. No metas lógi
   - esperando el saque → saca;
   - en juego → `gato.dash()`.
 - **BolaFuego** emite `cogida(jugador: int)`. Main la conecta por código al crearla y llama a `gato.encender()`.
-- **MenuPausa** emite `seguir`, `revancha` y `salir`. Main lo crea en `_ready()`, lo abre con Esc (`pausar(true)`) y decide qué hacer con cada señal.
-- **Sonido** (autoload) no decide nada: cada objeto toca sus sonidos (`ovillo.gd` golpe, pared y saque; `gato.gd` dash y siesta; Main pío, power up, falta, punto, victoria y pausa; las pantallas de selección, los de menú). **Sin maullidos:** se probaron (uno por golpe, con un tono por gato) y Martín pidió quitarlos.
+- **MenuPausa** emite `seguir`, `revancha` y `salir`. Main lo crea en `_ready()`, lo abre con Esc (`pausar(true)`) y decide qué hacer con cada señal. **Ojo:** con `revancha` y `salir` Main cambia de escena en ese mismo momento, así que quien emite una señal así no puede hacer nada después (ni `get_viewport()`): primero todo lo suyo y la señal al final.
+- **Sonido** (autoload) no decide nada: cada objeto toca sus sonidos (`ovillo.gd` golpe, pared y saque; `gato.gd` dash, siesta, transformación y el zumbido del aura; Main pío, falta, punto, victoria y pausa; las pantallas de selección, los de menú). **Sin maullidos:** se probaron (uno por golpe, con un tono por gato) y Martín pidió quitarlos.
+- **Clips antes que sintetizados:** `Sonido` carga `assets/audio/dragon_ball/<nombre>.wav` o `.mp3` si existe y si no `assets/audio/<nombre>.wav`. Así entran los clips de Dragon Ball (sin licencia libre, ver CREDITS.md); si se borran, vuelven los sintetizados. A los clips no se les varía el tono (llevan voces).
+- **Recorte de los clips:** `herramientas/recortar_dragon_ball.gd` (`godot --headless --path . --script res://herramientas/recortar_dragon_ball.gd`) decodifica los mp3 originales con `AudioStreamPlayback.mix_audio()` y guarda wav. La transformación es solo el golpe y su estruendo (1,55–5,35 s del ultra instinto, 3,8 s). El aura es el zumbido con rayitos del super saiyan 2 sin su golpe inicial (3,22–12,28 s), con un **fundido cruzado** de 0,4 s: el principio se mezcla con lo que venía justo después del final, y así el bucle no tiene costura. Los cortes se eligieron analizando el volumen y lo agudo cada 0,05 s (Claude no oye). Antes eran los clips enteros y, al repetirse, el aura pegaba su golpe inicial cada 15 s. Hubo también un kamehameha en el golpe de fuego: se quitó porque sobraba y se solapaba (el golpe de fuego usa el sintetizado).
+- **Sonidos en bucle:** los de `Sonido.EN_BUCLE` (el `aura`) se ponen en bucle al cargarlos (`loop` en mp3, `LOOP_FORWARD` en wav). Como los reproductores de Sonido van por turnos y los cortarían, el gato lleva dos propios: `voz` (la transformación, 12 s) y `zumbido` (el aura). `poner_saiyan(false)` apaga los dos bajando el volumen con un Tween.
 - **Pájaro:** Main se engancha a su `tree_exited` (señal de Godot al borrarse) para quitar la distracción.
 - **Global** (autoload) guarda las listas de gatos, pelotas y climas, y lo elegido (`gato1`, `gato2`, `pelota`, `clima`). Main lo lee en `_ready()` y llama a:
   - `Player1/2.poner_gato(textura, nombre, textura_dormido, textura_distraido)`;
@@ -119,7 +125,7 @@ Estado del punto: `en_juego`, `campo` (1 = izquierda, 2 = derecha), `paredes`, `
 
 ## Gatos
 
-Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_DISTRAIDO`, en el mismo orden): **Miguel** (naranja), **Uma** (negra), **Tinsel** (ragdoll), **Mati** (gris atigrada), **Кошка** (atigrada, sacada de una foto de la gata de Martín) y **Yuumi** (gris entera, ojos azules). Cada uno tiene sprite normal, `_dormido` y `_distraido` (pupilas dilatadas). Los sprites se generan por código (Pillow), partiendo de un dibujo a 32×32 ampliado ×2 con vecino más próximo.
+Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_DISTRAIDO`, en el mismo orden): **Miguel** (naranja), **Uma** (negra), **Tinsel** (ragdoll blue point: cara gris azulada, orejas oscuras, pelo crema alrededor y ojos azul claro, repintado a partir de una foto suya con un script de Godot que cambia los colores del dibujo anterior), **Mati** (gris atigrada), **Кошка** (atigrada, sacada de una foto de la gata de Martín) y **Yuumi** (gris entera, ojos azules). Cada uno tiene sprite normal, `_dormido` y `_distraido` (pupilas dilatadas). Los sprites se generan por código (Pillow), partiendo de un dibujo a 32×32 ampliado ×2 con vecino más próximo.
 
 ## Gato (gato.gd)
 
@@ -128,9 +134,9 @@ Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_
 - **Dash:** dura `duracion_dash` y gasta `coste_dash` (60) de `estamina_max` (100). La estamina se recupera más rápido quieto que en movimiento.
 - **Siesta:** intentar un dash sin estamina llama a `dormir()`, que dura `duracion_sueno` (1 s). El gato dormido sigue siendo un cuerpo y la pelota rebota en él.
 - **Barra de estamina:** es un ProgressBar llamado `Barra`, teñido con `modulate` (verde si se puede hacer dash, roja si no). Solo se ve si no está llena.
-- **Caras:** `poner_cara()` elige el sprite: dormido manda sobre distraído, y si no, el normal.
+- **Caras:** `poner_cara()` elige el sprite: dormido manda sobre distraído, y si no, el normal. En super saiyan (`golpes_fuego > 0`) usa las mismas en dorado (`textura_dorada*`, hechas en `poner_gato()` con `Saiyan.dorar()`).
 - **Distraído:** `distraer(si)` lo pone o lo quita. `leer_direccion()` devuelve la dirección al revés mientras dure (y el dash, que la usa, también).
-- **Prendido = super saiyan:** `encender()` le da `golpes_por_fuego` (2) en `golpes_fuego` y llama a `poner_saiyan(true)`, que enseña `saiyan` (pelo y ojos, última hija, encima del sprite) y `aura` (primera hija con `move_child(aura, 0)`, detrás del sprite). `gastar_golpe_fuego()` la llama la pelota y devuelve si ese golpe va con fuego; al llegar a 0 quita el modo saiyan. **No** se apaga entre puntos.
+- **Prendido = super saiyan:** `encender()` le da `golpes_por_fuego` (2) en `golpes_fuego` toca "transformacion" y llama a `poner_saiyan(true)`, que pone las caras doradas (`poner_cara()`), enciende el `zumbido` y enseña `saiyan` (pelo y ojos, última hija, encima del sprite) y `aura` (primera hija con `move_child(aura, 0)`, detrás del sprite). `gastar_golpe_fuego()` la llama la pelota y devuelve si ese golpe va con fuego; al llegar a 0 quita el modo saiyan. **No** se apaga entre puntos.
 - **Plantilla de los sprites:** los seis gatos comparten la plantilla de 32×32: ojos en las columnas 8–11 y 20–23, filas 16–19; la cabeza ocupa las columnas 3–28. `saiyan.gd` depende de eso. Si se añade un gato con otra plantilla, el pelo y los ojos no encajarán.
 - **Hielo:** con `en_hielo`, `calcular_velocidad()` parte la velocidad en "hacia donde quiere ir" (acelera rápido con `arranque_hielo`, 2500) y "de lado o al revés" (se pierde despacio con `agarre_hielo`, 1000). Así arranca casi normal, pero derrapa al girar y resbala al frenar. El dash y la siesta no cambian.
 - **`reiniciar()`:** se llama al empezar cada punto. Despierta, quita la distracción y pone `velocity` a cero (si no, en hielo arrastraría el resbalón del punto anterior).
@@ -156,7 +162,9 @@ Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_
 ## Bola de fuego (bola_fuego.gd + main.gd)
 
 - **Cuándo sale:** como el gorrión, por `toques_partido`: la primera en el toque `toques_primer_fuego` (12) y luego cada 10–20. Si ya hay una volando no sale otra.
-- **Cómo es:** `Area2D` (capa 0, máscara 1) creada desde código, sale encima de la red a una altura al azar, revolotea (240 px/s, cambia de rumbo cada 0,2–0,5 s y se mueve de lado a lado con `aleteo`), rebota en los bordes de la pista y se va a los `duracion` (8) s, parpadeando los 2 últimos. Se dibuja con `_draw` a cuadros de 3 px y lleva sus `Llamas`. La pelota la atraviesa.
+- **Cómo es:** `Area2D` (capa 0, máscara 1) creada desde código, sale encima de la red a una altura al azar, revolotea (240 px/s, cambia de rumbo cada 0,2–0,5 s y se mueve de lado a lado con `aleteo`), rebota en los bordes de la pista y se va a los `duracion` (8) s, parpadeando los 2 últimos. Se dibuja con `_draw` como una **esfera del dragón** de 4 estrellas (cuadros de 2 px y estrellas de 1 px), con halo dorado que late y tres destellos que giran; **sin llamas**, que la hacían parecer peligrosa. La pelota la atraviesa. En el código y en la documentación se sigue llamando "bola de fuego".
+- **Al cogerla:** `_on_bola_fuego_cogida()` crea un `Destello` en el gato (z 9), llama a `fogonazo()` (ColorRect blanco en el HUD llamado "Fogonazo", que se desvanece en 0,3 s), pone `temblor = 4` y enciende al gato. El estallido empieza opaco y tapa el cambio a dorado.
+- **`demo_transformacion`:** `ciclo_transformacion()` de `demo.gd` suelta la esfera quieta al lado de un gato, la lleva hasta él con un Tween, lo deja 3 s en super saiyan y pasa al otro.
 - **Fin de punto:** `fin_de_punto()` borra la que esté volando.
 
 ## Clima (main.gd + global.gd)
@@ -196,6 +204,7 @@ Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_
 | niebla | Inspector de Main (`nubes_al_empezar`, segundos entre nubes); colores en `nube.gd` |
 | sonidos | `herramientas/generar_sonidos.py` (relanzarlo y abrir Godot para que los importe) |
 | mayúsculas con tilde | `herramientas/generar_fuente_tildes.py` (relanzarlo y abrir Godot) |
+| cortes de los clips de Dragon Ball | constantes de `_init()` en `herramientas/recortar_dragon_ball.gd` (relanzarlo y abrir Godot) |
 | temblor y parón | `efectos_de_golpe()` en `main.gd` |
 | aplastar y estirar | `dar_golpe()` y `dash()` en `gato.gd` |
 
@@ -206,7 +215,7 @@ Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_
 - **Archivos `.tscn` a mano.** Si los editas a mano, respeta el formato de Godot 4.7: tienen `uid` y `unique_id`. Para cambios grandes de escena es mejor guiar a Martín por el editor o, tras editar, pedirle que abra la escena y la guarde.
 - **OneDrive.** El proyecto vive en OneDrive (`...\OneDrive - Educacyl\SEGUNDO\VIDEOJUEGOIS\juego`) y Martín trabaja desde el PC de casa y el de clase. OneDrive ha pisado archivos recién escritos alguna vez: si escribes un archivo, **comprueba que ha quedado bien**.
 - **Comprobar errores de script.** Si Godot está en el PATH, `godot --headless --path . --editor --quit` importa el proyecto y muestra los errores de los scripts. La prueba real es jugar con F5.
-- **Tests automáticos:** `tests/test_juego.gd` (escena `tests/test_juego.tscn`). Prueban el gorrión, el gato distraído, la bola de fuego, los climas, el marcador con iguales y ventaja, el saque, las reglas, la lectura de teclas, el dash, la estamina, la siesta, el filtro de choques, los sonidos, el cartel, la pausa, la revancha, la fuente de las tildes y la sensación de golpe (126 comprobaciones). Se lanzan sin abrir el editor:
+- **Tests automáticos:** `tests/test_juego.gd` (escena `tests/test_juego.tscn`). Prueban el gorrión, el gato distraído, la bola de fuego, los climas, el marcador con iguales y ventaja, el saque, las reglas, la lectura de teclas, el dash, la estamina, la siesta, el filtro de choques, los sonidos, el cartel, la pausa, la revancha, la fuente de las tildes, la sensación de golpe y el super saiyan dorado y sus sonidos, y el estallido de la transformación (160 comprobaciones). Se lanzan sin abrir el editor:
   `godot --headless --path . res://tests/test_juego.tscn`
   En Windows hay que usar el ejecutable `_console.exe` de Godot para ver la salida (en el PC de casa: `C:\Users\MartinHernandez\Desktop\GODOT\Godot_v4.7.2-stable_win64_console.exe`). Termina con `RESULTADO: X bien, Y mal` y sale con código 1 si algo falla. **Un `SCRIPT ERROR` corta la prueba sin contar como fallo:** busca también esa cadena en la salida. Tardan unos 15 segundos, porque algunas pruebas esperan a la animación del marcador.
 - **Sigue `docs/TDD.md`:** prueba primero (rojo), luego el código (verde). Pon un ID a cada prueba (G, D, F, T, M, S, R, C, E, P, A, H, J) y actualiza el catálogo, el registro de ejecuciones y, si arreglas un fallo, la tabla de fallos.
@@ -255,3 +264,6 @@ Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_
 10. Super saiyan rehecho siguiendo un pixel art de Goku que pasó Martín: mechones curvos y gordos con contorno marrón, sombra naranja y brillos; ojos blancos con el iris verde; cejas rubias; aura de llama dorada con tres lenguas y rayitas de ki.
 11. Arreglos rápidos para que enganche: sonidos 8-bit generados por código (con maullido en cada golpe y un tono por gato), cartel con el motivo de cada punto, parón y temblor en el golpe de fuego, polvillo en las paredes, gatos que se aplastan y se estiran, pausa con Esc, revancha al acabar y `demo_sonidos`. Sin música (sintetizada no iba a quedar bien; si acaso, una canción libre elegida por Martín). 124 comprobaciones.
 12. Fuera los maullidos (no gustaron) y mayúsculas con tilde de verdad: fuente **Tildes Gato** generada por código delante de Press Start 2P. 126 comprobaciones.
+13. Super saiyan rehecho otra vez (el pelo encima parecía una corona): ahora **el gato entero se vuelve dorado** (`Saiyan.dorar()`, que pasa cada color a un tono de oro según su luz comparada con la del pelo del gato) y le salen 3 mechones cortos de su propio pelo, sin raya donde se juntan. Aura más ceñida. Sonido de carga de ki al transformarse (sustituye al power up) y zumbido del aura en bucle mientras dura. Después, a petición de Martín, clips de Dragon Ball en mp3: kamehameha en el golpe de fuego, transformación en ultra instinto y aura del super saiyan 2 (los sintetizados se quedan de respaldo). 144 comprobaciones.
+14. La bola de fuego se dibuja como una **esfera del dragón** (sin llamas, para que se vea que es buena), **estallido blanco** con fogonazo al transformarse y `demo_transformacion`. 151 comprobaciones.
+15. Tinsel repintado como en su foto (ragdoll blue point) y clips de Dragon Ball recortados: transformación corta y aura en bucle sin costura (en la demo se pisaban). Fuera el kamehameha del golpe de fuego. Arreglo de la pausa: R y Q rompían el juego (el menú usaba `get_viewport()` después de que Main cambiara de escena). En `demo_saiyan` los gatos se transforman una vez y luego se les rellenan los golpes en silencio (antes se volvían a encender cada 2 golpes y la transformación sonaba una y otra vez). 160 comprobaciones.

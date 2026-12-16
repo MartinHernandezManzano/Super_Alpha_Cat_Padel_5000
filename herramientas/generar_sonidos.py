@@ -131,6 +131,31 @@ def melodia(notas, forma="cuadrada", ciclo=0.5, fuerza=3.0):
     return seguidas(*[tono(d, nota(n), forma, ciclo, caida(fuerza)) for n, d in notas])
 
 
+def chispas(duracion, cuantas, envolvente=None):
+    # chisporroteo electrico: chasquidos cortitos de ruido agudo puestos al azar
+    salida = [0.0] * int(duracion * FREC)
+    for _ in range(cuantas):
+        donde = random.uniform(0.0, duracion - 0.02)
+        largo = random.uniform(0.004, 0.015)
+        chasquido = ruido(largo, random.uniform(7000.0, 11000.0), caida(4))
+        fuerza = envolvente(donde / duracion) if envolvente else 1.0
+        inicio = int(donde * FREC)
+        for i, x in enumerate(chasquido):
+            salida[inicio + i] += x * fuerza * random.uniform(0.5, 1.0)
+    return salida
+
+
+def en_bucle(muestras, cruce):
+    # para que un sonido se pueda repetir sin que se note el corte: el final
+    # se funde con el principio (los ultimos "cruce" segundos se mezclan con los primeros)
+    n = int(cruce * FREC)
+    salida = muestras[:len(muestras) - n]
+    for i in range(n):
+        p = i / n
+        salida[i] = salida[i] * p + muestras[len(muestras) - n + i] * (1.0 - p)
+    return salida
+
+
 def guardar(nombre, muestras, volumen):
     # se normaliza: el pico del sonido queda en "volumen" (de 0 a 1)
     pico = max(abs(x) for x in muestras) or 1.0
@@ -186,10 +211,6 @@ def generar():
         tono(0.07, desliza(2700, 3900), "seno", envolvente=lambda p: math.sin(math.pi * p)),
     ), 0.35)
 
-    # coger la bola de fuego: arpegio que sube, el tipico power up
-    guardar("power_up", melodia([("C5", 0.045), ("E5", 0.045), ("G5", 0.045), ("C6", 0.045),
-                                 ("E6", 0.045), ("G6", 0.045), ("C7", 0.12)], "cuadrada", 0.25, 1.5), 0.4)
-
     # falta: silbato de arbitro (un pitido agudo que vibra, con un poco de aire)
     silbato = tono(0.45, lambda p: 2900.0, "seno", envolvente=golpecito(0.04, 0.2))
     # el silbato de bola "trina": la frecuencia salta arriba y abajo muy rapido
@@ -224,6 +245,40 @@ def generar():
     guardar("pausa", seguidas(tono(0.06, nota("G5"), "cuadrada", 0.5, caida(2)),
                               tono(0.1, nota("C5"), "cuadrada", 0.5, caida(3))), 0.35)
 
+    # (los del super saiyan van al final para no cambiar el azar de los de antes)
+    # transformacion en super saiyan (al coger la bola de fuego): el ki se carga con un rugido grave
+    # que sube y sube, con chispas cada vez mas seguidas, y revienta en un "fuuum" al final
+    largo = 1.5
+    sube = lambda p: min(1.0, p / 0.75) ** 1.5          # crece hasta el 75 % y ahi revienta
+    rugido = filtro(ruido(largo, 4000, lambda p: 0.3 + 0.7 * sube(p) if p < 0.75 else caida(5)((p - 0.75) / 0.25)),
+                    lambda p: 250.0 + 1800.0 * sube(p))
+    motor = tono(largo, desliza(45, 180), "sierra", envolvente=lambda p: sube(p) if p < 0.75 else caida(4)((p - 0.75) / 0.25),
+                 vibrato=0.04, vel_vibrato=9.0)
+    zumbido = tono(largo, desliza(90, 360), "cuadrada", 0.3, lambda p: 0.5 * sube(p) if p < 0.75 else 0.0, vibrato=0.03, vel_vibrato=13.0)
+    estallido = filtro(ruido(0.5, 9000, caida(4)), desliza(5000, 400))
+    brillo = tono(0.45, desliza(1400, 2200), "triangulo", envolvente=caida(5), vibrato=0.02, vel_vibrato=20.0)
+    guardar("transformacion", mezclar(
+        (rugido, 1.0, 0.0),
+        (filtro(motor, 900), 0.7, 0.0),
+        (filtro(zumbido, 1500), 0.25, 0.0),
+        (chispas(largo, 40, lambda p: p * p), 0.5, 0.0),
+        (estallido, 0.9, largo * 0.75),
+        (brillo, 0.2, largo * 0.75),
+    ), 0.8)
+
+    # aura (en bucle mientras dura el super saiyan): el zumbido grave del ki con su temblor
+    # y alguna chispa suelta. lo justo para que se note sin cansar
+    largo = 2.3
+    temblor = lambda p: 0.75 + 0.25 * math.sin(2.0 * math.pi * 14.0 * p)
+    fondo = filtro(ruido(largo, 3000, temblor), 500)
+    motor = filtro(tono(largo, 55.0, "sierra", envolvente=temblor, vibrato=0.03, vel_vibrato=7.0), 400)
+    quinta = filtro(tono(largo, 82.5, "cuadrada", 0.3, temblor, vibrato=0.03, vel_vibrato=5.0), 600)
+    guardar("aura", en_bucle(mezclar(
+        (fondo, 1.0, 0.0),
+        (motor, 0.8, 0.0),
+        (quinta, 0.3, 0.0),
+        (chispas(largo, 6), 0.25, 0.0),
+    ), 0.3), 0.6)
 
 if __name__ == "__main__":
     generar()

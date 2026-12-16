@@ -35,7 +35,8 @@ res://
 │   │   ├── seleccion_pelota.tscn elección de pelota
 │   │   └── seleccion_clima.tscn  elección de clima (copiada a mano de la de pelota, sin uid)
 │   └── demos/demo_*.tscn         una escena por efecto, siempre activo (F6): saiyan, distraido, llamas,
-│                                 bola_fuego, hielo, niebla. Todas con scripts/demos/demo.gd y su export `efecto`
+│                                 bola_fuego, hielo, niebla. Todas con scripts/demos/demo.gd y su export `efecto`.
+│                                 Y demo_sonidos.tscn (scripts/demos/demo_sonidos.gd): un sonido por tecla (Q..F)
 ├── scripts/
 │   ├── main.gd                   el cerebro: reglas, saque, marcador, iguales/ventaja, fin de partido
 │   ├── gato.gd                   movimiento, lectura de teclas, dash, estamina, siesta
@@ -51,12 +52,18 @@ res://
 │   ├── demos/demo.gd             monta main.tscn sin reglas y fuerza un efecto en _process
 │   ├── escarcha.gd               dibujo del hielo con _draw, hijo de la Pista (desde código)
 │   ├── nube.gd                   nube de niebla con _draw y mezcla MUL (desde código)
+│   ├── menu_pausa.gd             CanvasLayer de pausa (desde código, process_mode ALWAYS); emite seguir/revancha/salir
+│   ├── sonido.gd                 AUTOLOAD "Sonido": Sonido.tocar(nombre, tono), 8 reproductores por turnos
 │   └── global.gd                 AUTOLOAD "Global": datos de gatos, pelotas y climas + lo elegido
 ├── assets/
 │   ├── padel.jpg                 la pista (960×481, vista cenital)
 │   ├── sprites/                  gatos 64×64 (normal, _dormido y _distraido), pelotas (ovillo 32, basket 40, béisbol 24,
 │   │                             rugby 40×26), pajaro.png (hoja de 2 fotogramas de aleteo, 72×30)
-│   └── fonts/PressStart2P-Regular.ttf  fuente pixel (licencia OFL), fuente por defecto de toda la GUI
+│   ├── audio/                    15 .wav 8-bit generados con herramientas/generar_sonidos.py (nombres = Sonido.NOMBRES)
+│   └── fonts/                    fuente_juego.tres = FUENTE POR DEFECTO de toda la GUI (project.godot, theme/custom_font):
+│                                 FontVariation con TildesGato-Regular.ttf delante y PressStart2P-Regular.ttf de fallback
+├── herramientas/generar_sonidos.py  sintetiza los sonidos (python sin librerías); relanzarlo tras cambiarlo
+├── herramientas/generar_fuente_tildes.py  escribe TildesGato-Regular.ttf a mano (tablas TrueType, sin librerías)
 ├── tests/test_juego.gd/.tscn     pruebas automáticas (ver docs/TDD.md)
 └── docs/
     ├── TDD.md                    metodología de pruebas, catálogo, fallos y registro de ejecuciones
@@ -74,6 +81,8 @@ La regla de oro es que **los objetos avisan y solo Main decide**. No metas lógi
   - esperando el saque → saca;
   - en juego → `gato.dash()`.
 - **BolaFuego** emite `cogida(jugador: int)`. Main la conecta por código al crearla y llama a `gato.encender()`.
+- **MenuPausa** emite `seguir`, `revancha` y `salir`. Main lo crea en `_ready()`, lo abre con Esc (`pausar(true)`) y decide qué hacer con cada señal.
+- **Sonido** (autoload) no decide nada: cada objeto toca sus sonidos (`ovillo.gd` golpe, pared y saque; `gato.gd` dash y siesta; Main pío, power up, falta, punto, victoria y pausa; las pantallas de selección, los de menú). **Sin maullidos:** se probaron (uno por golpe, con un tono por gato) y Martín pidió quitarlos.
 - **Pájaro:** Main se engancha a su `tree_exited` (señal de Godot al borrarse) para quitar la distracción.
 - **Global** (autoload) guarda las listas de gatos, pelotas y climas, y lo elegido (`gato1`, `gato2`, `pelota`, `clima`). Main lo lee en `_ready()` y llama a:
   - `Player1/2.poner_gato(textura, nombre, textura_dormido, textura_distraido)`;
@@ -96,7 +105,17 @@ Estado del punto: `en_juego`, `campo` (1 = izquierda, 2 = derecha), `paredes`, `
 - **Un choque, un toque:** en `ovillo.gd`, la misma pared o el mismo gato en menos de `TIEMPO_MISMO_CHOQUE` (0,3 s) cuenta una sola vez. Es imprescindible para el rugby, que al girar roza varias veces.
 - **Saque:** el que saca cambia cada 2 puntos (`puntos_jugados % 4`) y la esquina alterna en cada punto. El que resta se coloca en la diagonal.
 - **Iguales:** desde `puntos_victoria - 1` para los dos (9-9) hay que ganar de 2 (`partido_ganado()`). El saque pasa a cambiar en cada punto y se muestra "IGUALES" o "VENTAJA <NOMBRE>".
-- **Tras cada punto:** `fin_de_punto()` llama con `await` a `mostrar_punto()`, con el marcador grande y el parpadeo, y luego a `preparar_saque()` o a `terminar_partido()`.
+- **Tras cada punto:** `fin_de_punto(ganador, motivo, falta)` toca el silbato y enseña `cartel` (Label del HUD creado por código) con `falta` ("¡3 PAREDES!", "¡DOBLE TOQUE!", "¡NO LA HA TOCADO!") y "PUNTO PARA <NOMBRE>". Luego llama con `await` a `mostrar_punto()`, con el marcador grande y el parpadeo (que quita el cartel al acabar), y después a `preparar_saque()` o a `terminar_partido()`. `motivo` es solo para el `print`.
+- **`espera()` usa `create_timer(segundos, false)`:** con el juego en pausa, la animación del marcador también se para.
+- **Fin del partido:** Espacio o Enter = `revancha()` (`reload_current_scene`, Global conserva lo elegido); Esc = `volver_al_menu()`.
+
+## Sensación de golpe (main.gd, gato.gd, ovillo.gd)
+
+- **Parón y temblor:** `efectos_de_golpe()`, al principio de `_on_ovillo_toca_gato` (antes de mirar `en_juego`, para que también vaya en las demos). Golpe de fuego: `temblor = 7` y `paron(0.09)`; golpe a ≥ 98 % de la máxima: `paron(0.035)`.
+- **`paron()`** baja `Engine.time_scale` a 0,05 y espera con un temporizador que ignora la escala de tiempo. `_exit_tree()` lo deja en 1 por si se cierra la escena a medias.
+- **Temblor:** Main crea una `Camera2D` con `ANCHOR_MODE_FIXED_TOP_LEFT` (se ve igual que sin cámara) y `_process` mueve su `offset` mientras `temblor` baja a 30 px/s. El HUD no tiembla porque es un CanvasLayer.
+- **Aplastar y estirar:** `gato.dar_golpe(direccion)` (la llama la pelota al golpear y al sacar) llama a `cambiar_forma()`, un Tween que devuelve `Sprite2D` y `saiyan` a escala 1 con `TRANS_BACK`. El dash estira en su dirección.
+- **Polvillo:** `ovillo.soltar_polvo()` en cada pared que cuenta: `CPUParticles2D` de un solo disparo, hija de Main, que se borra con su señal `finished`. `ovillo.polvos` cuenta los que salen (para las pruebas).
 
 ## Gatos
 
@@ -175,6 +194,10 @@ Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_
 | pelo y aura del super saiyan | `MECHONES` y colores en `saiyan.gd`; `LENGUAS`, tamaños y colores en `aura_ki.gd` |
 | climas, tinte de la pista | `global.gd`, `CLIMAS` |
 | niebla | Inspector de Main (`nubes_al_empezar`, segundos entre nubes); colores en `nube.gd` |
+| sonidos | `herramientas/generar_sonidos.py` (relanzarlo y abrir Godot para que los importe) |
+| mayúsculas con tilde | `herramientas/generar_fuente_tildes.py` (relanzarlo y abrir Godot) |
+| temblor y parón | `efectos_de_golpe()` en `main.gd` |
+| aplastar y estirar | `dar_golpe()` y `dash()` en `gato.gd` |
 
 ## Trampas conocidas
 
@@ -183,16 +206,21 @@ Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_
 - **Archivos `.tscn` a mano.** Si los editas a mano, respeta el formato de Godot 4.7: tienen `uid` y `unique_id`. Para cambios grandes de escena es mejor guiar a Martín por el editor o, tras editar, pedirle que abra la escena y la guarde.
 - **OneDrive.** El proyecto vive en OneDrive (`...\OneDrive - Educacyl\SEGUNDO\VIDEOJUEGOIS\juego`) y Martín trabaja desde el PC de casa y el de clase. OneDrive ha pisado archivos recién escritos alguna vez: si escribes un archivo, **comprueba que ha quedado bien**.
 - **Comprobar errores de script.** Si Godot está en el PATH, `godot --headless --path . --editor --quit` importa el proyecto y muestra los errores de los scripts. La prueba real es jugar con F5.
-- **Tests automáticos:** `tests/test_juego.gd` (escena `tests/test_juego.tscn`). Prueban el gorrión, el gato distraído, la bola de fuego, los climas, el marcador con iguales y ventaja, el saque, las reglas, la lectura de teclas, el dash, la estamina, la siesta y el filtro de choques (93 comprobaciones). Se lanzan sin abrir el editor:
+- **Tests automáticos:** `tests/test_juego.gd` (escena `tests/test_juego.tscn`). Prueban el gorrión, el gato distraído, la bola de fuego, los climas, el marcador con iguales y ventaja, el saque, las reglas, la lectura de teclas, el dash, la estamina, la siesta, el filtro de choques, los sonidos, el cartel, la pausa, la revancha, la fuente de las tildes y la sensación de golpe (126 comprobaciones). Se lanzan sin abrir el editor:
   `godot --headless --path . res://tests/test_juego.tscn`
   En Windows hay que usar el ejecutable `_console.exe` de Godot para ver la salida (en el PC de casa: `C:\Users\MartinHernandez\Desktop\GODOT\Godot_v4.7.2-stable_win64_console.exe`). Termina con `RESULTADO: X bien, Y mal` y sale con código 1 si algo falla. **Un `SCRIPT ERROR` corta la prueba sin contar como fallo:** busca también esa cadena en la salida. Tardan unos 15 segundos, porque algunas pruebas esperan a la animación del marcador.
-- **Sigue `docs/TDD.md`:** prueba primero (rojo), luego el código (verde). Pon un ID a cada prueba (G, M, S, R, C, E, P...) y actualiza el catálogo, el registro de ejecuciones y, si arreglas un fallo, la tabla de fallos.
+- **Sigue `docs/TDD.md`:** prueba primero (rojo), luego el código (verde). Pon un ID a cada prueba (G, D, F, T, M, S, R, C, E, P, A, H, J) y actualiza el catálogo, el registro de ejecuciones y, si arreglas un fallo, la tabla de fallos.
 - **Al cambiar reglas o añadir mecánicas, añade su prueba en `tests/test_juego.gd`** y pásalas todas antes de dar el trabajo por bueno. Para lo visual (que se vea bien, que se sienta bien) sigue haciendo falta jugar con F5; los `print` de Main en la pestaña Salida dicen el motivo de cada punto.
 
 ## Trabajo en curso
 
 - **Pulir con Martín jugando** (las escenas de `scenes/demos/` ayudan a verlo sin jugar a dos manos): colores y oscuridad de la niebla (si quiere niebla gris y no solo más oscura, haría falta un shader que lea la pantalla), cuánto derrapa el hielo, la duración de la distracción y el aspecto del super saiyan.
-- **Capturas para revisar efectos:** funciona crear una escena temporal en `tests/` que instancie una demo y guarde `get_viewport().get_texture().get_image()` en PNG, lanzándola **con** ventana (sin `--headless`, que no dibuja). Bórrala después.
+- **Sonidos sin escuchar por Claude:** están hechos a ciegas. Martín los prueba con `demo_sonidos` y se retocan en `generar_sonidos.py`.
+- **Siguientes ideas que le gustaron:** rival controlado por la CPU (con niveles), mandos, golpes con técnica (remate con dash a tiempo, globo, efecto), gatos con habilidad propia, más sorpresas estilo Smash y 2 contra 2.
+- **Capturas para revisar efectos:** funciona crear una escena temporal en `tests/` que instancie una demo y guarde `get_viewport().get_texture().get_image()` en PNG, lanzándola **con** ventana (sin `--headless`, que no dibuja). Bórrala después. Con `godot --script` no se cargan los autoloads (`Global`, `Sonido`): solo sirve para scripts que no los usen.
+- **Si un script de pruebas no compila, Godot no se cierra:** lanza las pruebas con un límite de tiempo (`timeout 170 ...`) para que no se quede colgado.
+- **Tildes en mayúscula:** Press Start 2P mete la tilde dentro de su casilla de 8 px y aplasta la letra ("FúTBOL"). Por eso la fuente del juego es `assets/fonts/fuente_juego.tres`: delante va **Tildes Gato** (solo Á É Í Ó Ú Ü Ñ, con la letra entera y la tilde por encima de la casilla) y de respaldo Press Start 2P. Tiene las mismas medidas (1000 unidades, ascenso 1000, descenso 0), así que las líneas miden igual. La licencia OFL no deja usar el nombre "Press Start 2P" en una versión modificada: por eso se llama distinto. Si hace falta otra letra con tilde (À, Ç...), se añade a `LETRAS` del generador.
+- **Fuente recién generada:** la primera vez que Godot la importa da errores de "Failed loading resource" con `fuente_juego.tres`, porque carga la fuente del proyecto antes de importarla. La segunda vez ya no.
 
 ## Git
 
@@ -225,3 +253,5 @@ Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_
 8. **Gato distraído** (el gorrión invierte los controles de los dos 1,5 s), **bola de fuego** (2 golpes al doble con estela de meteorito) y **climas** (día, hielo que resbala y niebla con nubes), con pantalla de elección de clima. 83 comprobaciones.
 9. Tras jugarlo: el hielo arranca rápido (solo derrapa al girar y frenar), la bola de fuego revolotea, el gato prendido se pone **super saiyan** (pelo, ojos y aura de ki) y hay **escenas de demostración** en `scenes/demos/`. 93 comprobaciones.
 10. Super saiyan rehecho siguiendo un pixel art de Goku que pasó Martín: mechones curvos y gordos con contorno marrón, sombra naranja y brillos; ojos blancos con el iris verde; cejas rubias; aura de llama dorada con tres lenguas y rayitas de ki.
+11. Arreglos rápidos para que enganche: sonidos 8-bit generados por código (con maullido en cada golpe y un tono por gato), cartel con el motivo de cada punto, parón y temblor en el golpe de fuego, polvillo en las paredes, gatos que se aplastan y se estiran, pausa con Esc, revancha al acabar y `demo_sonidos`. Sin música (sintetizada no iba a quedar bien; si acaso, una canción libre elegida por Martín). 124 comprobaciones.
+12. Fuera los maullidos (no gustaron) y mayúsculas con tilde de verdad: fuente **Tildes Gato** generada por código delante de Press Start 2P. 126 comprobaciones.

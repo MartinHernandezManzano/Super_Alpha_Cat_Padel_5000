@@ -18,6 +18,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			Global.gato1 = siguiente(Global.gato1, 1, Global.gato2)
 	if event.is_action_pressed("p1_saque"):
 		listo1 = not listo1
+		Sonido.tocar("menu_elegir")
 	# jugador 2: lo mismo con sus teclas
 	if not listo2:
 		if event.is_action_pressed("p2_izquierda"):
@@ -26,11 +27,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			Global.gato2 = siguiente(Global.gato2, 1, Global.gato1)
 	if event.is_action_pressed("p2_saque"):
 		listo2 = not listo2
+		Sonido.tocar("menu_elegir")
 	actualizar()
 	if listo1 and listo2:
 		empezar_partido()
 
 func siguiente(actual: int, paso: int, ocupado: int) -> int:
+	Sonido.tocar("menu_mover")
 	# avanza por la lista dando la vuelta al llegar al final
 	var total: int = Global.NOMBRES.size()
 	var nuevo: int = (actual + paso + total) % total

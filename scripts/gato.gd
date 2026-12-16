@@ -44,6 +44,8 @@ var aura: Node2D                # aura de ki, detras del sprite
 var en_hielo: bool = false
 @export var arranque_hielo: float = 2500.0  # lo que gana por segundo al acelerar hacia donde va
 @export var agarre_hielo: float = 1000.0    # lo que pierde por segundo al frenar o derrapar, mas bajo = resbala mas
+# aplastar y estirar: la animacion que lo deforma y lo devuelve a su forma
+var tween_forma: Tween
 
 func _ready() -> void:
 	# si le hemos puesto otra textura desde el inspector la cargamos
@@ -171,6 +173,12 @@ func dash() -> bool:
 	estamina -= coste_dash
 	direccion_dash = direccion.normalized()
 	tiempo_dash = duracion_dash
+	Sonido.tocar("dash")
+	# se estira hacia donde sale disparado
+	if absf(direccion_dash.x) > absf(direccion_dash.y):
+		cambiar_forma(Vector2(1.3, 0.8))
+	else:
+		cambiar_forma(Vector2(0.8, 1.3))
 	return true
 
 func reiniciar() -> void:
@@ -187,6 +195,7 @@ func dormir() -> void:
 	estamina = 0.0
 	poner_cara()
 	actualizar_barra()
+	Sonido.tocar("siesta")
 	print("jugador ", jugador, " se ha dormido")
 
 func despertar() -> void:
@@ -215,6 +224,25 @@ func gastar_golpe_fuego() -> bool:
 	if golpes_fuego == 0:
 		poner_saiyan(false)
 	return true
+
+func dar_golpe(direccion: Vector2) -> void:
+	# la pelota lo llama cuando el gato le pega: se aplasta contra ella
+	if absf(direccion.x) > absf(direccion.y):
+		cambiar_forma(Vector2(0.75, 1.25))
+	else:
+		cambiar_forma(Vector2(1.25, 0.75))
+
+func cambiar_forma(escala: Vector2) -> void:
+	# se deforma de golpe y vuelve a su forma con un rebotito (TRANS_BACK se pasa un poco y vuelve)
+	# un tween lleva una propiedad de un valor a otro en el tiempo que le digas
+	if tween_forma:
+		tween_forma.kill()
+	$Sprite2D.scale = escala
+	saiyan.scale = escala
+	# set_parallel: las dos animaciones a la vez, no una detras de otra
+	tween_forma = create_tween().set_parallel()
+	tween_forma.tween_property($Sprite2D, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween_forma.tween_property(saiyan, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func poner_saiyan(si: bool) -> void:
 	saiyan.visible = si

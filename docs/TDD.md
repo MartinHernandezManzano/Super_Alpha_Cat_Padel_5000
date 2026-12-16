@@ -78,6 +78,9 @@ En Windows hay que usar el ejecutable de consola de Godot, el que acaba en `_con
   | C | Controles |
   | E | Estamina y siesta |
   | P | Pelota |
+  | A | Audio (sonidos) |
+  | H | Pantalla: cartel, pausa y revancha |
+  | J | Sensación de golpe (*juice*) |
 
   El identificador sale en la salida y en el catálogo, para poder relacionar una prueba que falla con su requisito.
 - **Una prueba, un comportamiento.** Cada función comprueba una sola idea; si hace falta comprobar otra cosa, es otra prueba.
@@ -123,6 +126,15 @@ En Windows hay que usar el ejecutable de consola de Godot, el que acaba en `_con
 | E-03 | Siesta | Un dash sin estamina duerme al gato y le pone la cara de dormido | `prueba_dash_sin_estamina_se_duerme` | Requisito de la siesta |
 | E-04 | Siesta | Al empezar el punto, el gato está despierto, con la estamina llena y su cara normal | `prueba_reiniciar_despierta_al_gato` | Requisito de la siesta |
 | P-01 | Pelota | El mismo contacto repetido en menos de 0,3 s cuenta como un solo toque | `prueba_mismo_golpe_cuenta_una_vez` | Fallo 3 |
+| A-01 | Audio | Los 14 sonidos existen y cargan (entre ellos el golpe de fuego y la falta), no hay maullido y al tocar uno suena | `prueba_sonidos_cargan` | Arreglos rápidos: sonido; sin maullidos, a petición de Martín |
+| H-01 | Pantalla | Con 3 paredes sale un cartel "¡3 PAREDES!" con "PUNTO PARA <GATO>", y se quita al volver al saque | `prueba_cartel_tres_paredes` | Arreglos rápidos: motivo del punto |
+| H-02 | Pantalla | El cartel dice "¡DOBLE TOQUE!" o "¡NO LA HA TOCADO!" según la falta | `prueba_cartel_otras_faltas` | Arreglos rápidos: motivo del punto |
+| H-03 | Pantalla | Esc pausa el juego y enseña el menú; al seguir, todo vuelve | `prueba_pausa` | Arreglos rápidos: pausa |
+| H-04 | Pantalla | Al ganar, el mensaje explica la revancha y cómo volver a elegir gatos | `prueba_final_con_revancha` | Arreglos rápidos: revancha |
+| H-05 | Pantalla | La fuente del juego lleva delante Tildes Gato (solo Á É Í Ó Ú Ü Ñ) y Press Start 2P de respaldo, con la misma altura de línea | `prueba_mayusculas_con_tilde` | Petición de Martín: tildes en mayúscula |
+| J-01 | Golpes | El golpe de fuego congela el tiempo un instante y hace temblar la pantalla; el normal no; luego todo vuelve | `prueba_golpe_de_fuego_tiembla` | Arreglos rápidos: sensación de golpe |
+| J-02 | Golpes | El gato se aplasta al golpear y vuelve a su forma | `prueba_gato_se_aplasta_al_golpear` | Arreglos rápidos: sensación de golpe |
+| J-03 | Golpes | Al rebotar en la pared salta polvillo (choque físico real contra la pared de arriba) | `prueba_polvillo_en_la_pared` | Arreglos rápidos: sensación de golpe |
 
 ## 6. Fallos encontrados y pruebas de regresión
 
@@ -151,6 +163,11 @@ Cada fallo que aparece jugando se reproduce primero con una prueba (rojo), se co
 | 2026-12-16 | 4.7.2 headless | 84 / 87 + errores | Rojo: arranque en hielo (T-02), super saiyan (F-06) y bola que revolotea (F-07) |
 | 2026-12-16 | 4.7.2 headless | 93 / 93 | En verde. F-07 mide en segundos y no en frames (sin ventana Godot va a más de 60 fps) |
 | 2026-12-16 | 4.7.2 headless | 93 / 93 | Super saiyan rehecho (solo dibujo: pelo, ojos y aura). F-06 sigue valiendo; lo visual se revisa con `demo_saiyan` |
+| 2026-12-16 | 4.7.2 headless | No compila (rojo) | Rojo de A, H y J: no existía el autoload `Sonido`. El script de pruebas no compila y Godot no se cierra: desde aquí se lanza con `timeout` |
+| 2026-12-16 | 4.7.2 headless | 124 / 124 | Sonido, cartel, pausa, revancha y sensación de golpe en verde |
+| 2026-12-16 | 4.7.2 headless | 120 / 121 | Rojo: A-01 ahora pide que no haya maullido (A-02, la del tono de cada gato, se retira) |
+| 2026-12-16 | 4.7.2 headless | 121 / 122 | Rojo de H-05 con la fuente vieja puesta en `project.godot` (la nueva ya estaba hecha y vista en captura) |
+| 2026-12-16 | 4.7.2 headless | 126 / 126 | Sin maullidos y con la fuente de las tildes |
 
 **Comprobación por mutaciones** (2026-12-16). En cada una se rompió un solo punto del código y se volvió a ejecutar la batería:
 
@@ -163,7 +180,7 @@ Cada fallo que aparece jugando se reproduce primero con una prueba (rojo), se co
 
 ## 8. Cobertura y pendientes
 
-**Cubierto:** reglas del punto, marcador, iguales y ventaja, saque, gorrión (aparición y movimiento), gato distraído, bola de fuego (aparición, coger, golpes al doble, llamas), climas (hielo y niebla), lectura de teclas, dash, estamina, siesta y filtro de choques.
+**Cubierto:** reglas del punto, marcador, iguales y ventaja, saque, gorrión (aparición y movimiento), gato distraído, bola de fuego (aparición, coger, golpes al doble, llamas), climas (hielo y niebla), lectura de teclas, dash, estamina, siesta, filtro de choques, sonidos, cartel del punto, pausa, mensaje de revancha y sensación de golpe (parón, temblor, aplastar, polvillo).
 
 **Sin prueba automática todavía:**
 
@@ -174,6 +191,8 @@ Cada fallo que aparece jugando se reproduce primero con una prueba (rojo), se co
 | Aspecto de llamas, escarcha, nubes, pelo y aura | Visual | Jugando, o con las escenas de `scenes/demos/` (F6) |
 | Vuelo de la bola de fuego y que un gato la coja de verdad (choque físico) | Depende de la física; se prueba la señal llamando a `_on_body_entered` | Jugando |
 | Animación del marcador y mensajes | Visual | Jugando |
+| Que los sonidos suenen bien | Hay que escucharlos | Con `scenes/demos/demo_sonidos.tscn` (F6) |
+| Que la revancha recargue la escena y R/Q del menú de pausa | `reload_current_scene` recargaría la escena de pruebas | Jugando |
 | Recuperación de estamina en el tiempo | Fácil de añadir: medir la estamina tras X segundos quieto o moviéndose | Pendiente |
 
 **Próximas pruebas previstas:** las de cada mecánica nueva, escritas **antes** de programarla.

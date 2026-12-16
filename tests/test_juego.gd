@@ -48,6 +48,15 @@ func _ready() -> void:
 	await prueba_dash_sin_estamina_se_duerme()
 	await prueba_reiniciar_despierta_al_gato()
 	await prueba_mismo_golpe_cuenta_una_vez()
+	await prueba_sonidos_cargan()
+	await prueba_cartel_tres_paredes()
+	await prueba_cartel_otras_faltas()
+	await prueba_pausa()
+	await prueba_final_con_revancha()
+	await prueba_mayusculas_con_tilde()
+	await prueba_golpe_de_fuego_tiembla()
+	await prueba_gato_se_aplasta_al_golpear()
+	await prueba_polvillo_en_la_pared()
 	print("===== RESULTADO: ", pasadas, " bien, ", fallidas, " mal =====\n")
 	get_tree().quit(1 if fallidas > 0 else 0)
 
@@ -619,4 +628,138 @@ func prueba_mismo_golpe_cuenta_una_vez() -> void:
 	ovillo.tiempo_desde_golpe = 0.5  # ya ha pasado un rato
 	ovillo.golpear(gato)
 	comprobar(avisos.size() == 2, "pasado ese rato, un toque nuevo si cuenta")
+	await cerrar(main)
+
+# --- sonido ---
+
+func prueba_sonidos_cargan() -> void:
+	print("A-01 Sonido: todos los sonidos existen, cargan y suenan")
+	var bien: bool = true
+	for nombre in Sonido.NOMBRES:
+		if Sonido.sonidos.get(nombre) == null:
+			bien = false
+			print("    falta el sonido ", nombre)
+	comprobar(bien, "estan los " + str(Sonido.NOMBRES.size()) + " sonidos")
+	comprobar(Sonido.NOMBRES.has("golpe_fuego") and Sonido.NOMBRES.has("falta"), "entre ellos el golpe de fuego y la falta")
+	# los maullidos se quitaron porque no gustaron jugando
+	comprobar(not Sonido.NOMBRES.has("miau"), "los gatos no maullan al golpear")
+	var reproductor: AudioStreamPlayer = Sonido.tocar("golpe")
+	comprobar(reproductor != null and reproductor.playing, "al tocar un sonido, suena")
+
+# --- pantalla: cartel, pausa y revancha ---
+
+func prueba_cartel_tres_paredes() -> void:
+	print("H-01 Pantalla: al acabar el punto un cartel dice por que y para quien es")
+	var main = await nuevo_partido()
+	comprobar(not main.cartel.visible, "en juego no hay cartel")
+	empezar_punto(main, 2, 1, false)
+	for i in 3:
+		main._on_ovillo_toca_pared()
+	comprobar(main.cartel.visible, "con la falta sale el cartel")
+	comprobar(main.cartel.text.contains("3 PAREDES"), "dice que han sido 3 paredes: " + main.cartel.text.replace("\n", " / "))
+	comprobar(main.cartel.text.contains("PUNTO PARA " + main.get_node("Player1").nombre.to_upper()), "y para quien es el punto")
+	await espera(3.6)
+	comprobar(not main.cartel.visible, "al volver al saque se quita")
+	await cerrar(main)
+
+func prueba_cartel_otras_faltas() -> void:
+	print("H-02 Pantalla: el cartel del doble toque y el de no tocarla")
+	var main = await nuevo_partido()
+	empezar_punto(main, 1, 1, true)
+	main._on_ovillo_toca_gato(1)
+	comprobar(main.cartel.text.contains("DOBLE TOQUE"), "doble toque: " + main.cartel.text.replace("\n", " / "))
+	await cerrar(main)
+	main = await nuevo_partido()
+	empezar_punto(main, 1, 2, false)  # la pelota esta en el campo del 1 y el 1 no la ha tocado
+	main.cambiar_de_campo(2)
+	comprobar(main.cartel.text.contains("NO LA HA TOCADO"), "se va sin tocarla: " + main.cartel.text.replace("\n", " / "))
+	comprobar(main.cartel.text.contains("PUNTO PARA " + main.get_node("Player2").nombre.to_upper()), "punto para el 2")
+	await cerrar(main)
+
+func prueba_pausa() -> void:
+	print("H-03 Pantalla: con Esc se pausa el partido y con Esc se sigue")
+	var main = await nuevo_partido()
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	main._unhandled_input(esc)
+	comprobar(get_tree().paused, "con Esc el juego se congela")
+	comprobar(main.menu_pausa.visible, "y sale el menu de pausa")
+	main.pausar(false)
+	comprobar(not get_tree().paused, "al seguir, todo vuelve a moverse")
+	comprobar(not main.menu_pausa.visible, "y se quita el menu")
+	await cerrar(main)
+
+func prueba_final_con_revancha() -> void:
+	print("H-04 Pantalla: al acabar el partido se ofrece la revancha")
+	var main = await nuevo_partido()
+	main.terminar_partido(1)
+	var mensaje: String = main.get_node("HUD/Resumen/Mensaje").text
+	comprobar(mensaje.contains("REVANCHA"), "dice como pedir la revancha")
+	comprobar(mensaje.contains("ESC"), "y como volver a elegir gatos")
+	await cerrar(main)
+
+func prueba_mayusculas_con_tilde() -> void:
+	print("H-05 Pantalla: las mayusculas con tilde salen enteras (fuente Tildes Gato delante de Press Start 2P)")
+	var etiqueta := Label.new()
+	add_child(etiqueta)
+	var fuente: Font = etiqueta.get_theme_font("font")
+	comprobar(fuente is FontVariation, "la fuente del juego es la combinada")
+	if fuente is FontVariation:
+		var tildes: Font = fuente.base_font
+		var tiene_todas: bool = true
+		for letra in "ÁÉÍÓÚÜÑ":
+			if not tildes.has_char(letra.unicode_at(0)):
+				tiene_todas = false
+		comprobar(tiene_todas, "la de delante tiene la Á, É, Í, Ó, Ú, Ü y Ñ grandes")
+		comprobar(not tildes.has_char("A".unicode_at(0)), "y nada mas: el resto sale de Press Start 2P")
+		comprobar(fuente.fallbacks.size() == 1 and fuente.fallbacks[0].has_char("a".unicode_at(0)), "con Press Start 2P de respaldo")
+		comprobar(fuente.get_height(16) == fuente.fallbacks[0].get_height(16), "las lineas miden lo mismo que con Press Start 2P sola")
+	etiqueta.queue_free()
+
+# --- sensacion de golpe ---
+
+func prueba_golpe_de_fuego_tiembla() -> void:
+	print("J-01 Golpes: el de fuego congela un instante y hace temblar la pantalla; el normal no")
+	var main = await nuevo_partido()
+	var ovillo = main.get_node("Ovillo")
+	var gato = main.get_node("Player1")
+	ovillo.ultimo_gato = null
+	ovillo.golpear(gato)
+	comprobar(main.temblor == 0.0, "golpe normal: la pantalla no tiembla")
+	comprobar(Engine.time_scale == 1.0, "golpe normal (lento): el tiempo sigue igual")
+	gato.encender()
+	ovillo.tiempo_desde_golpe = 0.5
+	ovillo.golpear(gato)
+	comprobar(main.temblor > 0.0, "golpe de fuego: la pantalla tiembla")
+	comprobar(Engine.time_scale < 1.0, "golpe de fuego: el tiempo se congela un instante")
+	await espera(0.6)
+	comprobar(Engine.time_scale == 1.0, "enseguida vuelve el tiempo normal")
+	comprobar(main.temblor == 0.0 and main.camara.offset == Vector2.ZERO, "y la pantalla vuelve a su sitio")
+	await cerrar(main)
+
+func prueba_gato_se_aplasta_al_golpear() -> void:
+	print("J-02 Golpes: el gato se aplasta al golpear y vuelve a su forma")
+	var main = await nuevo_partido()
+	var ovillo = main.get_node("Ovillo")
+	var gato = main.get_node("Player1")
+	var sprite: Sprite2D = gato.get_node("Sprite2D")
+	ovillo.ultimo_gato = null
+	ovillo.golpear(gato)
+	await get_tree().process_frame
+	comprobar(not sprite.scale.is_equal_approx(Vector2.ONE), "al golpear cambia de forma: " + str(sprite.scale))
+	await espera(0.4)
+	comprobar(sprite.scale.is_equal_approx(Vector2.ONE), "y vuelve a su forma")
+	await cerrar(main)
+
+func prueba_polvillo_en_la_pared() -> void:
+	print("J-03 Golpes: al rebotar en la pared salta polvillo")
+	var main = await nuevo_partido()
+	var ovillo = main.get_node("Ovillo")
+	comprobar(ovillo.polvos == 0, "al empezar no hay polvo")
+	# la pelota cerca de la pared de arriba y hacia ella
+	ovillo.position = Vector2(300, 90)
+	ovillo.sacar(Vector2(0, -1), main.get_node("Player2"))
+	await espera(0.3)
+	comprobar(ovillo.polvos >= 1, "al chocar con la pared salta polvo")
 	await cerrar(main)

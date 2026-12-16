@@ -18,6 +18,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		empezar_partido()
 
 func cambiar(paso: int) -> void:
+	Sonido.tocar("menu_mover")
 	# avanza por la lista dando la vuelta, igual que con los gatos
 	var total: int = Global.PELOTAS.size()
 	Global.pelota = (Global.pelota + paso + total) % total
@@ -32,6 +33,7 @@ func actualizar() -> void:
 
 func empezar_partido() -> void:
 	cambiando = true
+	Sonido.tocar("menu_elegir")
 	$Centro/Nombre.text = Global.PELOTAS[Global.pelota]["nombre"].to_upper() + " !"
 	await get_tree().create_timer(0.5).timeout
 	# despues de la pelota toca elegir el clima

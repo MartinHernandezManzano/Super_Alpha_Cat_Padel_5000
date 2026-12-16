@@ -1,0 +1,8 @@
+[gd_resource type="FontVariation" load_steps=3 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/TildesGato-Regular.ttf" id="1_tildes"]
+[ext_resource type="FontFile" uid="uid://ffjylmu8w45h" path="res://assets/fonts/PressStart2P-Regular.ttf" id="2_press"]
+
+[resource]
+base_font = ExtResource("1_tildes")
+fallbacks = Array[Font]([ExtResource("2_press")])

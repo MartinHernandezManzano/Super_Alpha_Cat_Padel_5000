@@ -38,6 +38,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		empezar_partido()
 
 func cambiar(paso: int) -> void:
+	Sonido.tocar("menu_mover")
 	# avanza por la lista dando la vuelta, igual que con las pelotas
 	var total: int = Global.CLIMAS.size()
 	Global.clima = (Global.clima + paso + total) % total
@@ -69,6 +70,7 @@ func poner_nube(repartida: bool) -> void:
 
 func empezar_partido() -> void:
 	cambiando = true
+	Sonido.tocar("menu_elegir")
 	$Centro/Nombre.text = Global.CLIMAS[Global.clima]["nombre"].to_upper() + " !"
 	await get_tree().create_timer(0.5).timeout
 	get_tree().change_scene_to_file("res://scenes/main.tscn")

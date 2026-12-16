@@ -10,7 +10,7 @@ Proyecto de la asignatura **Motores de Videojuegos** (2.º DAM, IES Ribera de Ca
 2. **Elige la pelota:** cualquiera de los dos la cambia y la confirma.
 3. **Elige el clima:** día, hielo o niebla. También lo elige cualquiera de los dos.
 4. **Partido:** gana quien llega antes a **10 puntos** con **2 de diferencia**.
-5. Al terminar, se vuelve a la elección de gatos.
+5. Al terminar, **Espacio o Enter** da la **revancha** con los mismos gatos, pelota y clima, y **Esc** vuelve a la elección de gatos.
 
 ### Controles
 
@@ -19,6 +19,7 @@ Proyecto de la asignatura **Motores de Videojuegos** (2.º DAM, IES Ribera de Ca
 | Moverse | W A S D | Flechas |
 | Elegir gato / pelota / clima | A / D | ← / → |
 | Listo / Sacar / Dash | Espacio | Enter |
+| Pausa (Esc: seguir, R: revancha, Q: salir al menú) | Esc | Esc |
 
 Si pulsas a la vez dos direcciones contrarias (izquierda y derecha), **manda la que pulsaste primero**. Al soltarla, el gato pasa a la otra. Así nunca se queda parado.
 
@@ -41,7 +42,14 @@ Detalles de las reglas:
 
 - **Saque:** el que saca cambia cada 2 puntos y la esquina alterna en cada punto. El que resta se coloca en la diagonal contraria.
 - **Iguales y ventaja:** desde el 9-9 hay que ganar de 2. El saque pasa a cambiar **en cada punto** y el marcador muestra "IGUALES" o "VENTAJA" y el nombre del gato.
-- **Tras cada punto**, todo se para y sale el marcador grande. El número del que ha ganado el punto parpadea y sube.
+- **Tras cada punto**, suena el silbato, todo se para y sale el marcador grande con un **cartel que dice por qué**: "¡3 PAREDES!", "¡DOBLE TOQUE!" o "¡NO LA HA TOCADO!", y para quién es el punto. El número del que ha ganado el punto parpadea y sube.
+
+### Sonido y sensación de golpe
+
+- **Sonidos 8-bit** para todo: golpes, paredes, saque, dash, siesta, gorrión, bola de fuego, silbato de falta, punto, victoria, pausa y menús.
+- **Golpe de fuego:** el juego se congela una centésima y la pantalla tiembla. Un golpe a tope de velocidad también tiene un parón cortito.
+- **Paredes:** salta un polvillo de píxeles en cada rebote.
+- **Gatos:** se aplastan al golpear y se estiran al hacer dash.
 
 ## Gatos
 
@@ -106,9 +114,11 @@ Con los gatos se tuerce menos (hasta 20° si le das de refilón), para no perder
 
 En `scenes/demos/` hay una escena por efecto, que lo deja **activo todo el rato** para verlo sin jugar un partido: `demo_saiyan`, `demo_distraido`, `demo_llamas` (pelota en llamas), `demo_bola_fuego`, `demo_hielo` y `demo_niebla`.
 
+Y `demo_sonidos`: una pantalla con todos los sonidos, uno por tecla (de la **Q** a la **F**).
+
 - **Cómo se usan:** en el editor, abre la escena con doble clic en el panel *Sistema de archivos* y pulsa **F6** (*Ejecutar escena actual*). F5 sigue lanzando el juego normal.
 - Es un partido de verdad, pero **sin reglas ni puntos**: los gatos se mueven con sus teclas desde el principio.
-- Todas usan el mismo script, `scripts/demos/demo.gd`. El efecto se elige en el inspector, con el desplegable `efecto`.
+- Las de efectos usan el mismo script, `scripts/demos/demo.gd`. El efecto se elige en el inspector, con el desplegable `efecto`.
 
 ## Estructura
 
@@ -122,7 +132,7 @@ res://
 │   │   ├── seleccion.tscn        elección de gatos (escena principal)
 │   │   ├── seleccion_pelota.tscn elección de pelota
 │   │   └── seleccion_clima.tscn  elección de clima
-│   └── demos/                    una escena por efecto, para verlo sin jugar (F6)
+│   └── demos/                    una escena por efecto y otra con los sonidos, para verlo sin jugar (F6)
 ├── scripts/
 │   ├── main.gd                   reglas, saque, marcador, ventaja y fin de partido
 │   ├── gato.gd                   movimiento, teclas, dash, estamina y siesta
@@ -136,10 +146,14 @@ res://
 │   ├── saiyan.gd                 pelo de super saiyan, ojos de anime y cejas, dibujados encima del gato
 │   ├── aura_ki.gd                aura de ki con forma de llama y rayitas de luz, detrás del gato
 │   ├── demos/demo.gd             script de las escenas de demostración
+│   ├── demos/demo_sonidos.gd     pantalla para probar los sonidos con el teclado
+│   ├── menu_pausa.gd             menú de pausa (avisa con señales y main decide)
+│   ├── sonido.gd                 Autoload: toca los sonidos (Sonido.tocar("pared"))
 │   ├── escarcha.gd               dibujo del hielo encima de la pista
 │   ├── nube.gd                   nube de niebla
 │   └── global.gd                 Autoload: datos de gatos, pelotas y climas, y lo elegido
-├── assets/                       sprites, fuente e imagen de la pista
+├── assets/                       sprites, sonidos (audio/), fuente e imagen de la pista
+├── herramientas/                 generar_sonidos.py (sonidos 8-bit) y generar_fuente_tildes.py (mayúsculas con tilde), python sin librerías
 ├── tests/                        pruebas automáticas
 └── docs/                         TDD.md (pruebas) y pruebas.md (práctica T2.2)
 ```
@@ -149,11 +163,13 @@ res://
 - **La pelota** emite `toca_pared` y `toca_gato(jugador)`. No sabe nada de reglas.
 - **Los gatos** emiten `interact_requested(jugador)` al pulsar su tecla. Cada gato gestiona su propia estamina y su siesta.
 - **La bola de fuego** emite `cogida(jugador)` cuando un gato la toca.
+- **El menú de pausa** emite `seguir`, `revancha` y `salir`.
 - **Main** escucha todas las señales y decide:
   - si estamos esperando el saque, saca; si estamos en juego, le pide al gato un dash;
   - aplica las reglas, cuenta los puntos y gestiona el saque, las iguales y la ventaja;
   - suelta el gorrión y la bola de fuego según los toques, distrae o prende a los gatos y aplica el clima.
 - **Global** (Autoload) guarda los datos de gatos, pelotas y climas, y lo que se ha elegido, entre escenas.
+- **Sonido** (Autoload) toca los sonidos desde cualquier script. Cada objeto toca los suyos (la pelota, el rebote; el gato, el dash); el sonido no decide nada.
 
 ## Ajustar el juego
 
@@ -173,12 +189,15 @@ Casi todo se ajusta sin tocar la lógica:
 | Pelo y aura del super saiyan | `scripts/saiyan.gd` (lista `MECHONES` y colores) y `scripts/aura_ki.gd` (`LENGUAS`, tamaños y colores) |
 | Nubes de la niebla | Inspector de **Main** (`nubes_al_empezar`, segundos entre nubes) y colores en `scripts/nube.gd` |
 | Tinte de la pista en cada clima | `scripts/global.gd`, lista `CLIMAS` |
+| Los sonidos | `herramientas/generar_sonidos.py` (se cambia y se vuelve a lanzar: `python herramientas/generar_sonidos.py`) |
+| Las mayúsculas con tilde (Á É Í Ó Ú Ü Ñ) | `herramientas/generar_fuente_tildes.py` (se cambia y se vuelve a lanzar) |
+| Temblor y parón de los golpes | `efectos_de_golpe()` en `scripts/main.gd` |
 
 Para probar la ventaja sin jugar un partido entero, baja `puntos_victoria` a 3: las iguales empiezan al 2-2.
 
 ## Pruebas
 
-El juego tiene pruebas automáticas en `tests/test_juego.gd` (reglas, marcador, saque, gorrión, gato distraído, bola de fuego, climas, controles, dash y siesta). Se lanzan sin abrir el editor:
+El juego tiene pruebas automáticas en `tests/test_juego.gd` (reglas, marcador, saque, gorrión, gato distraído, bola de fuego, climas, controles, dash, siesta, sonidos, cartel, pausa y sensación de golpe). Se lanzan sin abrir el editor:
 
 ```
 godot --headless --path . res://tests/test_juego.tscn

@@ -48,6 +48,8 @@ var tiempo_desde_pared: float = 0.0
 @export var multiplicador_fuego: float = 2.0
 var en_llamas: bool = false
 var estela: CPUParticles2D
+# polvaredas soltadas al rebotar en las paredes (lo miran las pruebas)
+var polvos: int = 0
 
 func _ready() -> void:
 	velocidad = velocidad_inicial
@@ -106,6 +108,8 @@ func _physics_process(delta: float) -> void:
 			botar()
 			# solo avisa si es otra pared o si ha pasado un rato desde el ultimo toque
 			if otro != ultima_pared or tiempo_desde_pared > TIEMPO_MISMO_CHOQUE:
+				Sonido.tocar("pared")
+				soltar_polvo(choque.get_position(), choque.get_normal())
 				toca_pared.emit()
 			ultima_pared = otro
 			tiempo_desde_pared = 0.0
@@ -122,10 +126,13 @@ func golpear(gato: Gato) -> void:
 	if gato.gastar_golpe_fuego():
 		velocidad = velocidad * multiplicador_fuego
 		poner_llamas(true)
+		Sonido.tocar("golpe_fuego")
 	else:
 		poner_llamas(false)
+		Sonido.tocar("golpe")
 	# estilo air hockey: sale en la direccion del centro del gato hacia el ovillo
 	var direccion: Vector2 = (global_position - gato.global_position).normalized()
+	gato.dar_golpe(direccion)
 	if forma == "rugby":
 		direccion = golpe_rugby(direccion)
 	velocity = direccion * velocidad
@@ -164,6 +171,36 @@ func sacar(direccion: Vector2, gato: Gato) -> void:
 	tiempo_desde_golpe = 0.0
 	ultima_pared = null
 	set_physics_process(true)
+	Sonido.tocar("saque")
+	gato.dar_golpe(direccion)
+
+func soltar_polvo(donde: Vector2, normal: Vector2) -> void:
+	# polvillo pixel al chocar con la pared: cuadraditos que salen de la pared hacia dentro y se frenan
+	var polvo := CPUParticles2D.new()
+	polvo.one_shot = true
+	polvo.explosiveness = 1.0      # todas las particulas a la vez, como un golpe
+	polvo.amount = 10
+	polvo.lifetime = 0.35
+	polvo.direction = normal
+	polvo.spread = 60.0
+	polvo.gravity = Vector2.ZERO
+	polvo.initial_velocity_min = 40.0
+	polvo.initial_velocity_max = 110.0
+	polvo.damping_min = 150.0
+	polvo.damping_max = 250.0
+	polvo.scale_amount_min = 2.0
+	polvo.scale_amount_max = 3.0
+	var colores := Gradient.new()
+	colores.colors = PackedColorArray([Color(1, 1, 0.95, 0.9), Color(0.85, 0.85, 0.8, 0.0)])
+	polvo.color_ramp = colores
+	polvo.z_index = 4
+	# va en main y no en la pelota, para que se quede donde ha chocado
+	get_parent().add_child(polvo)
+	polvo.global_position = donde
+	polvo.emitting = true
+	# cuando acaba se borra solo
+	polvo.finished.connect(polvo.queue_free)
+	polvos += 1
 
 func botar() -> void:
 	# al chocar gana velocidad extra segun su rebote (con 1.0 no pasa nada)

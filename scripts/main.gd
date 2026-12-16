@@ -48,6 +48,13 @@ const Nube = preload("res://scripts/nube.gd")
 var hay_niebla: bool = false
 var tiempo_nube: float = 0.0     # lo que falta para la siguiente nube
 
+# lo que hace que los golpes se sientan: temblor de pantalla y paron
+const MenuPausa = preload("res://scripts/menu_pausa.gd")
+var camara: Camera2D
+var temblor: float = 0.0         # pixeles que se mueve la pantalla ahora, baja solo hasta 0
+var cartel: Label                # el cartel de por que se ha acabado el punto
+var menu_pausa: CanvasLayer
+
 var sacador: int = 1
 var puntos_jugados: int = 0
 var esperando_saque: bool = true
@@ -76,10 +83,29 @@ func _ready() -> void:
 	actualizar_textos()
 	proximo_pajaro = toques_primer_pajaro
 	proximo_fuego = toques_primer_fuego
+	# camara quieta en la esquina de arriba a la izquierda: se ve igual que sin camara,
+	# pero moviendo su offset tiembla toda la pista (el HUD no, que va en su propia capa)
+	camara = Camera2D.new()
+	camara.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
+	add_child(camara)
+	crear_cartel()
+	menu_pausa = MenuPausa.new()
+	add_child(menu_pausa)
+	menu_pausa.seguir.connect(pausar.bind(false))
+	menu_pausa.revancha.connect(revancha)
+	menu_pausa.salir.connect(volver_al_menu)
 	aplicar_clima()
 	preparar_saque()
 
+func _exit_tree() -> void:
+	# si el partido se cierra en mitad de un paron, que el tiempo no se quede congelado
+	Engine.time_scale = 1.0
+
 func _process(delta: float) -> void:
+	# temblor de pantalla: se mueve al azar y cada vez menos
+	if temblor > 0.0:
+		temblor = maxf(temblor - 30.0 * delta, 0.0)
+		camara.offset = (Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * temblor).round()
 	# con niebla van saliendo nubes todo el rato, tambien entre puntos
 	if not hay_niebla:
 		return
@@ -87,6 +113,20 @@ func _process(delta: float) -> void:
 	if tiempo_nube <= 0:
 		soltar_nube()
 		tiempo_nube = randf_range(segundos_entre_nubes_min, segundos_entre_nubes_max)
+
+func crear_cartel() -> void:
+	# cartel grande en el HUD, encima del marcador grande, escondido hasta que acabe un punto
+	cartel = Label.new()
+	cartel.add_theme_font_size_override("font_size", 24)
+	cartel.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
+	cartel.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	cartel.add_theme_constant_override("outline_size", 8)
+	cartel.add_theme_constant_override("line_spacing", 12)
+	cartel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cartel.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	cartel.position.y = 90
+	cartel.visible = false
+	$HUD.add_child(cartel)
 
 func aplicar_clima() -> void:
 	var clima: Dictionary = Global.CLIMAS[Global.clima]
@@ -122,7 +162,7 @@ func _physics_process(_delta: float) -> void:
 func cambiar_de_campo(nuevo_campo: int) -> bool:
 	# devuelve false si al cruzar se acaba el punto
 	if not dueno_ha_golpeado:
-		fin_de_punto(rival(campo), "sale del campo " + str(campo) + " sin que su gato lo toque")
+		fin_de_punto(rival(campo), "sale del campo " + str(campo) + " sin que su gato lo toque", "¡NO LA HA TOCADO!")
 		return false
 	# cruce valido: empieza la cuenta en el campo nuevo
 	campo = nuevo_campo
@@ -136,9 +176,10 @@ func _on_ovillo_toca_pared() -> void:
 	# regla 1: mas de max_paredes paredes en el mismo campo
 	paredes += 1
 	if paredes > max_paredes:
-		fin_de_punto(rival(campo), str(paredes) + " paredes en el campo " + str(campo))
+		fin_de_punto(rival(campo), str(paredes) + " paredes en el campo " + str(campo), "¡" + str(paredes) + " PAREDES!")
 
 func _on_ovillo_toca_gato(jugador: int) -> void:
+	efectos_de_golpe()
 	if not en_juego:
 		return
 	# si un gato pegado a la red lo toca antes de que cruce entero,
@@ -148,12 +189,28 @@ func _on_ovillo_toca_gato(jugador: int) -> void:
 			return
 	# regla 3: el mismo gato no puede tocarlo dos veces seguidas
 	if jugador == ultimo_golpeador:
-		fin_de_punto(rival(jugador), "doble toque del jugador " + str(jugador))
+		fin_de_punto(rival(jugador), "doble toque del jugador " + str(jugador), "¡DOBLE TOQUE!")
 		return
 	ultimo_golpeador = jugador
 	paredes = 0
 	dueno_ha_golpeado = true
 	contar_toque()
+
+func efectos_de_golpe() -> void:
+	# el golpe de fuego para el tiempo un instante y hace temblar la pantalla;
+	# un golpe a tope de velocidad, solo un paron cortito
+	if $Ovillo.en_llamas:
+		temblor = 7.0
+		paron(0.09)
+	elif $Ovillo.velocidad >= $Ovillo.velocidad_maxima * 0.98:
+		paron(0.035)
+
+func paron(segundos: float) -> void:
+	# casi congela el juego (time_scale = velocidad del tiempo de todo el juego)
+	Engine.time_scale = 0.05
+	# el ultimo true: este temporizador va en tiempo real, no se congela con el resto
+	await get_tree().create_timer(segundos, true, false, true).timeout
+	Engine.time_scale = 1.0
 
 func contar_toque() -> void:
 	toques_partido += 1
@@ -173,6 +230,7 @@ func soltar_pajaro() -> void:
 	# tree_exited la emite godot solo cuando el pajaro se borra (al salir de la pantalla)
 	pajaro.tree_exited.connect(_on_pajaro_se_va)
 	pajaros_en_pista += 1
+	Sonido.tocar("pio")
 	$Player1.distraer(true)
 	$Player2.distraer(true)
 	print("pajaro! (toque ", toques_partido, ", el siguiente en el toque ", proximo_pajaro, ")")
@@ -198,6 +256,7 @@ func soltar_bola_fuego() -> void:
 	print("bola de fuego! (toque ", toques_partido, ", la siguiente en el toque ", proximo_fuego, ")")
 
 func _on_bola_fuego_cogida(jugador: int) -> void:
+	Sonido.tocar("power_up")
 	gato_de(jugador).encender()
 	bola_fuego = null
 
@@ -284,12 +343,18 @@ func _on_player_interact_requested(jugador: int) -> void:
 	$Player1.set_physics_process(true)
 	$Player2.set_physics_process(true)
 
-func fin_de_punto(ganador: int, motivo: String) -> void:
+func fin_de_punto(ganador: int, motivo: String, falta: String = "") -> void:
+	# motivo es para la pestaña Salida; falta, el texto corto del cartel (ej: "¡DOBLE TOQUE!")
 	en_juego = false
 	$Ovillo.parar()
 	$Player1.set_physics_process(false)
 	$Player2.set_physics_process(false)
 	print("PUNTO para el jugador ", ganador, " -> ", motivo)
+	Sonido.tocar("falta")
+	cartel.text = "PUNTO PARA " + gato_de(ganador).nombre.to_upper()
+	if falta != "":
+		cartel.text = falta + "\n" + cartel.text
+	cartel.visible = true
 	# la bola de fuego no pasa al punto siguiente (el gato prendido si sigue prendido)
 	if is_instance_valid(bola_fuego):
 		bola_fuego.queue_free()
@@ -318,6 +383,7 @@ func mostrar_punto(ganador: int) -> void:
 	else:
 		puntos2 += 1
 	actualizar_textos()
+	Sonido.tocar("punto")
 	# en iguales sale debajo quien va con ventaja
 	var aviso: String = texto_iguales()
 	if aviso != "":
@@ -326,6 +392,7 @@ func mostrar_punto(ganador: int) -> void:
 	await parpadear(numero, 4)
 	await espera(1.0)
 	# vuelta al marcador pequeño
+	cartel.visible = false
 	$HUD/Resumen/Mensaje.visible = false
 	$HUD/Resumen.visible = false
 	$HUD/MarcadorPeq.visible = true
@@ -359,7 +426,8 @@ func parpadear(label: Label, veces: int) -> void:
 		await espera(0.12)
 
 func espera(segundos: float) -> void:
-	await get_tree().create_timer(segundos).timeout
+	# el false: con el juego en pausa este temporizador tambien se para
+	await get_tree().create_timer(segundos, false).timeout
 
 func actualizar_textos() -> void:
 	$HUD/Resumen/Numeros/Puntos1.text = str(puntos1)
@@ -373,13 +441,36 @@ func terminar_partido(ganador: int) -> void:
 	# deja el marcador grande fijo con el mensaje de victoria
 	$HUD/MarcadorPeq.visible = false
 	$HUD/Resumen.visible = true
-	$HUD/Resumen/Mensaje.text = "GANA " + gato_ganador.nombre.to_upper() + "\n\nESPACIO O ENTER PARA VOLVER"
+	$HUD/Resumen/Mensaje.text = "GANA " + gato_ganador.nombre.to_upper() + "\n\nESPACIO O ENTER: REVANCHA\nESC: ELEGIR GATOS"
+	# que el texto crezca hacia abajo: hacia arriba pisaria el marcador
+	$HUD/Resumen/Mensaje.grow_vertical = Control.GROW_DIRECTION_END
 	$HUD/Resumen/Mensaje.visible = true
+	Sonido.tocar("victoria")
 
 func _unhandled_input(event: InputEvent) -> void:
-	# con el partido acabado cualquier tecla de saque reinicia
-	if not partido_terminado:
+	if partido_terminado:
+		# con el partido acabado: saque = revancha, Esc = elegir gatos otra vez
+		if event.is_action_pressed("p1_saque") or event.is_action_pressed("p2_saque"):
+			revancha()
+		elif event.is_action_pressed("ui_cancel"):
+			volver_al_menu()
 		return
-	if event.is_action_pressed("p1_saque") or event.is_action_pressed("p2_saque"):
-		# vuelve a la pantalla de seleccion para elegir gatos otra vez
-		get_tree().change_scene_to_file("res://scenes/ui/seleccion.tscn")
+	# en mitad del partido Esc pausa (para seguir, el menu de pausa avisa con su señal)
+	if event.is_action_pressed("ui_cancel"):
+		pausar(true)
+		get_viewport().set_input_as_handled()
+
+func pausar(si: bool) -> void:
+	# get_tree().paused congela todo lo que no tenga process_mode ALWAYS (el menu y Sonido si lo tienen)
+	get_tree().paused = si
+	menu_pausa.visible = si
+	Sonido.tocar("pausa")
+
+func revancha() -> void:
+	# el mismo partido otra vez: Global sigue guardando gatos, pelota y clima
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+func volver_al_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/ui/seleccion.tscn")

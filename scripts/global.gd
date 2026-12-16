@@ -21,6 +21,16 @@ const TEXTURAS_DORMIDO = [
 	preload("res://assets/sprites/gato_yuumi_dormido.png"),
 ]
 
+# y con las pupilas como platos, para cuando pasa el pajaro
+const TEXTURAS_DISTRAIDO = [
+	preload("res://assets/sprites/gato_naranja_distraido.png"),
+	preload("res://assets/sprites/gato_negro_distraido.png"),
+	preload("res://assets/sprites/gato_blanco_distraido.png"),
+	preload("res://assets/sprites/gato_gris_distraido.png"),
+	preload("res://assets/sprites/gato_koshka_distraido.png"),
+	preload("res://assets/sprites/gato_yuumi_distraido.png"),
+]
+
 # las pelotas: cada una es un diccionario (como un HashMap de java) con sus datos
 # radio = tamaño de la colision, inicial/maxima = velocidades, aceleracion = por golpe
 # rebote = velocidad extra al chocar (1.0 = nada), frenado = lo rapido que se pierde
@@ -64,8 +74,18 @@ const PELOTAS = [
 	},
 ]
 
+# los climas de la pista: id (lo que mira main), nombre y frase para el menu,
+# y color = tinte que se le da a la foto de la pista (blanco = tal cual)
+const CLIMAS = [
+	{"id": "dia", "nombre": "Día", "texto": "LA PISTA DE SIEMPRE", "color": Color(1, 1, 1)},
+	{"id": "hielo", "nombre": "Hielo", "texto": "LOS GATOS RESBALAN", "color": Color(0.8, 0.92, 1.0)},
+	{"id": "niebla", "nombre": "Niebla", "texto": "UNA TARDE EN VALLADOLID", "color": Color(0.88, 0.88, 0.9)},
+]
+
 # posicion en la lista del gato elegido por cada jugador
 var gato1: int = 0
 var gato2: int = 1
 # pelota elegida
 var pelota: int = 0
+# clima elegido
+var clima: int = 0

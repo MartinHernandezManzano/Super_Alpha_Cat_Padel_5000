@@ -9,7 +9,7 @@ Juego 1 contra 1 en **Godot 4.7 (GDScript)**: air hockey con reglas de pádel, p
 - El autor es Martín. Godot y GDScript son nuevos para él, aunque viene de Java/Kotlin.
 - `README.md` explica el juego, las reglas y los controles al detalle.
 - `CREDITS.md` tiene la autoría y las licencias.
-- La ficha de diseño original es un `.docx` de Martín y no está en el repo. Ideas que salen de ella y aún no están hechas: el estado **"distraído"**, en el que un pájaro cruza la pista y altera el control del gato.
+- La ficha de diseño original es un `.docx` de Martín y no está en el repo. De ella sale el estado **"distraído"** (un pájaro cruza la pista y altera al gato), ya hecho.
 
 ## Cómo trabajar con Martín
 
@@ -17,6 +17,7 @@ Juego 1 contra 1 en **Godot 4.7 (GDScript)**: air hockey con reglas de pádel, p
 - **Explica lo nuevo de Godot o GDScript** (señales, grupos, capas de colisión, autoloads, `await`...) en una o dos frases, sin rollos.
 - **Comentarios del código en español, en minúscula y en tono informal**, con `#` cortos. Por ejemplo: `# si es el mismo gato no hace nada`.
 - **Código sencillo**, mejor que elegante: `if/else` antes que ternarios o trucos raros. En el código están tipadas las variables (`var x: int`), salvo `get_collider()`, que va sin tipo a propósito.
+- **Tipos de nuestros scripts con `preload`, no con `class_name`:** `const Gato = preload("res://scripts/gato.gd")` y luego `var gato: Gato`. `class_name` depende de la caché global de clases que rellena el editor, y las pruebas headless podrían no verla.
 - **Sangría con tabuladores**, que es lo que usa el proyecto.
 - **Sé directo:** sin peloteo, y reconociendo los errores sin rodeos.
 - **No hagas commits ni push** salvo que te lo pida. Al terminar, propónle el mensaje de commit.
@@ -29,24 +30,40 @@ res://
 │   ├── main.tscn                 partido: Pista, Paredes, Ovillo, Player1, Player2, Red, HUD
 │   ├── ovillo.tscn               la pelota (CharacterBody2D). Se llama "Ovillo" aunque sea un balón de rugby
 │   ├── player/gato.tscn          un solo gato reutilizado para los dos jugadores (export `jugador`)
-│   └── ui/
-│       ├── seleccion.tscn        elección de gatos: ESCENA PRINCIPAL del proyecto
-│       └── seleccion_pelota.tscn elección de pelota
+│   ├── ui/
+│   │   ├── seleccion.tscn        elección de gatos: ESCENA PRINCIPAL del proyecto
+│   │   ├── seleccion_pelota.tscn elección de pelota
+│   │   └── seleccion_clima.tscn  elección de clima (copiada a mano de la de pelota, sin uid)
+│   └── demos/demo_*.tscn         una escena por efecto, siempre activo (F6): saiyan, distraido, llamas,
+│                                 bola_fuego, hielo, niebla. Todas con scripts/demos/demo.gd y su export `efecto`
 ├── scripts/
 │   ├── main.gd                   el cerebro: reglas, saque, marcador, iguales/ventaja, fin de partido
 │   ├── gato.gd                   movimiento, lectura de teclas, dash, estamina, siesta
 │   ├── ovillo.gd                 movimiento, rebotes, bote, aceleración, física del rugby; emite señales
 │   ├── seleccion.gd              elección de gatos (no se puede repetir)
 │   ├── seleccion_pelota.gd       elección de pelota
-│   └── global.gd                 AUTOLOAD "Global": datos de gatos y pelotas + lo elegido
+│   ├── seleccion_clima.gd        elección de clima, con el clima en vivo en el fondo
+│   ├── pajaro.gd                 gorrión que cruza la pista y distrae (se crea desde código, sin escena)
+│   ├── bola_fuego.gd             Area2D que vuela por la pista; emite cogida(jugador) (desde código)
+│   ├── llamas.gd                 CPUParticles2D de fuego pixel art: estela de la pelota y bola de fuego (desde código)
+│   ├── saiyan.gd                 pelo dorado (MECHONES curvos de bézier rasterizados a celdas de 2 px), ojos de anime y cejas, encima del sprite
+│   ├── aura_ki.gd                aura de ki (llama dorada semitransparente con 3 lenguas, redibujada a 15 fps) + rayitas, detrás del sprite
+│   ├── demos/demo.gd             monta main.tscn sin reglas y fuerza un efecto en _process
+│   ├── escarcha.gd               dibujo del hielo con _draw, hijo de la Pista (desde código)
+│   ├── nube.gd                   nube de niebla con _draw y mezcla MUL (desde código)
+│   └── global.gd                 AUTOLOAD "Global": datos de gatos, pelotas y climas + lo elegido
 ├── assets/
 │   ├── padel.jpg                 la pista (960×481, vista cenital)
-│   ├── sprites/                  gatos 64×64 (normal y _dormido), pelotas (ovillo 32, basket 40, béisbol 24, rugby 40×26)
+│   ├── sprites/                  gatos 64×64 (normal, _dormido y _distraido), pelotas (ovillo 32, basket 40, béisbol 24,
+│   │                             rugby 40×26), pajaro.png (hoja de 2 fotogramas de aleteo, 72×30)
 │   └── fonts/PressStart2P-Regular.ttf  fuente pixel (licencia OFL), fuente por defecto de toda la GUI
-└── docs/pruebas.md               pruebas de la práctica T2.2
+├── tests/test_juego.gd/.tscn     pruebas automáticas (ver docs/TDD.md)
+└── docs/
+    ├── TDD.md                    metodología de pruebas, catálogo, fallos y registro de ejecuciones
+    └── pruebas.md                pruebas manuales de la práctica T2.2
 ```
 
-Flujo de pantallas: `seleccion.tscn` → `seleccion_pelota.tscn` → `main.tscn` → (al ganar) `seleccion.tscn`.
+Flujo de pantallas: `seleccion.tscn` → `seleccion_pelota.tscn` → `seleccion_clima.tscn` → `main.tscn` → (al ganar) `seleccion.tscn`.
 
 ## Arquitectura: quién habla con quién
 
@@ -56,9 +73,13 @@ La regla de oro es que **los objetos avisan y solo Main decide**. No metas lógi
 - **Gato** emite `interact_requested(jugador: int)` al pulsar su tecla de saque. Está conectada **en el editor**, desde Player1 y Player2, a `Main._on_player_interact_requested`. Main decide qué significa:
   - esperando el saque → saca;
   - en juego → `gato.dash()`.
-- **Global** (autoload) guarda las listas de gatos y pelotas, y lo elegido (`gato1`, `gato2`, `pelota`). Main lo lee en `_ready()` y llama a:
-  - `Player1/2.poner_gato(textura, nombre, textura_dormido)`;
-  - `Ovillo.poner_pelota(diccionario)`.
+- **BolaFuego** emite `cogida(jugador: int)`. Main la conecta por código al crearla y llama a `gato.encender()`.
+- **Pájaro:** Main se engancha a su `tree_exited` (señal de Godot al borrarse) para quitar la distracción.
+- **Global** (autoload) guarda las listas de gatos, pelotas y climas, y lo elegido (`gato1`, `gato2`, `pelota`, `clima`). Main lo lee en `_ready()` y llama a:
+  - `Player1/2.poner_gato(textura, nombre, textura_dormido, textura_distraido)`;
+  - `Ovillo.poner_pelota(diccionario)`;
+  - `aplicar_clima()`.
+- **Excepción a "solo Main decide":** el golpe de fuego lo resuelve la pelota en `golpear()`, preguntando a `gato.gastar_golpe_fuego()`, porque la velocidad se calcula ahí. Quién se prende lo decide Main.
 - **Orden de `_ready`:** el de los hijos va antes que el de Main. Por eso los gatos y la pelota se configuran con `poner_gato`/`poner_pelota` y no con exports.
 
 ## Reglas implementadas (main.gd)
@@ -77,6 +98,10 @@ Estado del punto: `en_juego`, `campo` (1 = izquierda, 2 = derecha), `paredes`, `
 - **Iguales:** desde `puntos_victoria - 1` para los dos (9-9) hay que ganar de 2 (`partido_ganado()`). El saque pasa a cambiar en cada punto y se muestra "IGUALES" o "VENTAJA <NOMBRE>".
 - **Tras cada punto:** `fin_de_punto()` llama con `await` a `mostrar_punto()`, con el marcador grande y el parpadeo, y luego a `preparar_saque()` o a `terminar_partido()`.
 
+## Gatos
+
+Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_DISTRAIDO`, en el mismo orden): **Miguel** (naranja), **Uma** (negra), **Tinsel** (ragdoll), **Mati** (gris atigrada), **Кошка** (atigrada, sacada de una foto de la gata de Martín) y **Yuumi** (gris entera, ojos azules). Cada uno tiene sprite normal, `_dormido` y `_distraido` (pupilas dilatadas). Los sprites se generan por código (Pillow), partiendo de un dibujo a 32×32 ampliado ×2 con vecino más próximo.
+
 ## Gato (gato.gd)
 
 - **Teclas:** con las acciones `p1_*`/`p2_*` (arriba, abajo, izquierda, derecha y saque). El P1 juega con WASD y Espacio, y el P2 con las flechas y Enter.
@@ -84,7 +109,12 @@ Estado del punto: `en_juego`, `campo` (1 = izquierda, 2 = derecha), `paredes`, `
 - **Dash:** dura `duracion_dash` y gasta `coste_dash` (60) de `estamina_max` (100). La estamina se recupera más rápido quieto que en movimiento.
 - **Siesta:** intentar un dash sin estamina llama a `dormir()`, que dura `duracion_sueno` (1 s). El gato dormido sigue siendo un cuerpo y la pelota rebota en él.
 - **Barra de estamina:** es un ProgressBar llamado `Barra`, teñido con `modulate` (verde si se puede hacer dash, roja si no). Solo se ve si no está llena.
-- **`reiniciar()`:** se llama al empezar cada punto.
+- **Caras:** `poner_cara()` elige el sprite: dormido manda sobre distraído, y si no, el normal.
+- **Distraído:** `distraer(si)` lo pone o lo quita. `leer_direccion()` devuelve la dirección al revés mientras dure (y el dash, que la usa, también).
+- **Prendido = super saiyan:** `encender()` le da `golpes_por_fuego` (2) en `golpes_fuego` y llama a `poner_saiyan(true)`, que enseña `saiyan` (pelo y ojos, última hija, encima del sprite) y `aura` (primera hija con `move_child(aura, 0)`, detrás del sprite). `gastar_golpe_fuego()` la llama la pelota y devuelve si ese golpe va con fuego; al llegar a 0 quita el modo saiyan. **No** se apaga entre puntos.
+- **Plantilla de los sprites:** los seis gatos comparten la plantilla de 32×32: ojos en las columnas 8–11 y 20–23, filas 16–19; la cabeza ocupa las columnas 3–28. `saiyan.gd` depende de eso. Si se añade un gato con otra plantilla, el pelo y los ojos no encajarán.
+- **Hielo:** con `en_hielo`, `calcular_velocidad()` parte la velocidad en "hacia donde quiere ir" (acelera rápido con `arranque_hielo`, 2500) y "de lado o al revés" (se pierde despacio con `agarre_hielo`, 1000). Así arranca casi normal, pero derrapa al girar y resbala al frenar. El dash y la siesta no cambian.
+- **`reiniciar()`:** se llama al empezar cada punto. Despierta, quita la distracción y pone `velocity` a cero (si no, en hielo arrastraría el resbalón del punto anterior).
 
 ## Pelota (ovillo.gd)
 
@@ -95,7 +125,26 @@ Estado del punto: `en_juego`, `campo` (1 = izquierda, 2 = derecha), `paredes`, `
   - La colisión es un `ConvexPolygonShape2D` (`PUNTOS_RUGBY`) y el cuerpo **rota** con `giro`.
   - El rebote en las paredes (`rebote_rugby`) es física de sólido rígido simplificada: impulso normal más rozamiento, sin nada aleatorio.
   - Con los gatos (`golpe_rugby`) se desvía como mucho `desvio_gato` grados.
+- **Fuego:** en `golpear()`, si `gato.gastar_golpe_fuego()`, la velocidad (ya con su tope) se multiplica por `multiplicador_fuego` (2) y `poner_llamas(true)` enciende la `estela` y tiñe el sprite. El siguiente golpe normal la vuelve a su tope (por el `min`) y la apaga. `parar()` también la apaga. El saque no gasta fuego.
 - **Detección de choques:** la detectan los dos lados. La pelota con `move_and_collide` y el gato con `get_slide_collision`, que llama a `ovillo.golpear(self)`. El filtro de 0,3 s evita contar dos veces el mismo golpe.
+
+## Gorrión (pajaro.gd + main.gd)
+
+- **Cuándo sale:** Main cuenta los toques válidos de gato de **todo el partido** en `toques_partido`. El saque cuenta; los toques que acaban en falta, no. El primer pájaro sale en el toque `toques_primer_pajaro` (8). Cada vez que sale uno, el siguiente se fija a `toques_partido + randi_range(min, max)` (4–16, uniforme). La cuenta no se reinicia entre puntos.
+- **Cómo es:** `soltar_pajaro()` crea `Pajaro.new()` y lo añade a Main. Entra por un lado al azar y a una altura al azar, cruza aleteando (2 fotogramas, `sprite.hframes = 2`) con un pequeño vaivén, y se borra al salir. **No tiene colisión.** Usa `load()` y no `preload()` para el PNG.
+- **Distrae a los dos gatos** mientras está en pantalla: controles al revés. La duración la marca su `velocidad` (700 px/s → 1,5 s para 1060 px). Main lleva `pajaros_en_pista` por si coinciden dos.
+
+## Bola de fuego (bola_fuego.gd + main.gd)
+
+- **Cuándo sale:** como el gorrión, por `toques_partido`: la primera en el toque `toques_primer_fuego` (12) y luego cada 10–20. Si ya hay una volando no sale otra.
+- **Cómo es:** `Area2D` (capa 0, máscara 1) creada desde código, sale encima de la red a una altura al azar, revolotea (240 px/s, cambia de rumbo cada 0,2–0,5 s y se mueve de lado a lado con `aleteo`), rebota en los bordes de la pista y se va a los `duracion` (8) s, parpadeando los 2 últimos. Se dibuja con `_draw` a cuadros de 3 px y lleva sus `Llamas`. La pelota la atraviesa.
+- **Fin de punto:** `fin_de_punto()` borra la que esté volando.
+
+## Clima (main.gd + global.gd)
+
+- `Global.CLIMAS`: diccionarios con `id` (`dia`, `hielo`, `niebla`), `nombre`, `texto` y `color` (tinte de la Pista). Se elige en `seleccion_clima.tscn`.
+- `aplicar_clima()` en `_ready()` de Main: tiñe `$Pista`; en hielo pone `en_hielo` a los gatos y añade `Escarcha` como hija de la Pista (así se pinta debajo de los gatos); en niebla activa `hay_niebla`, reparte `nubes_al_empezar` nubes y `_process` suelta una cada 2,5–5 s.
+- **Nubes:** `CanvasItemMaterial` con `BLEND_MODE_MUL`, que multiplica el color de lo de debajo: lo oscurece sin taparlo. Celdas de 4 px con borde tramado. `z_index` 8: por encima de gatos, pelota y bola de fuego (5), por debajo del pájaro (10). El HUD es un CanvasLayer y no le afecta.
 
 ## Física y colisiones
 
@@ -116,7 +165,16 @@ Estado del punto: `en_juego`, `campo` (1 = izquierda, 2 = derecha), `paredes`, `
 | velocidad del gato, dash, estamina, siesta | Inspector de `gato.tscn` (exports de `gato.gd`) |
 | datos de cada pelota | `scripts/global.gd`, `PELOTAS` |
 | comportamiento del rugby | exports de `ovillo.gd`: `friccion_rugby`, `giro_maximo`, `desvio_gato` |
-| gatos (nombre, sprite, sprite dormido) | `global.gd`: `NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO` (mismo orden en las tres) |
+| gatos (nombre, sprites) | `global.gd`: `NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_DISTRAIDO` (mismo orden en las cuatro) |
+| cuándo salen el gorrión y la bola de fuego | Inspector de Main |
+| duración de la distracción | `velocidad` de `pajaro.gd` |
+| fuego: golpes y multiplicador | `golpes_por_fuego` (gato), `multiplicador_fuego` (ovillo) |
+| aspecto de las llamas | `llamas.gd` (y los ajustes de cada uso en `gato.gd`, `ovillo.gd`, `bola_fuego.gd`) |
+| resbalón en el hielo | `arranque_hielo` y `agarre_hielo` (gato) |
+| vuelo de la bola de fuego | `velocidad`, `aleteo` (`bola_fuego.gd`) |
+| pelo y aura del super saiyan | `MECHONES` y colores en `saiyan.gd`; `LENGUAS`, tamaños y colores en `aura_ki.gd` |
+| climas, tinte de la pista | `global.gd`, `CLIMAS` |
+| niebla | Inspector de Main (`nubes_al_empezar`, segundos entre nubes); colores en `nube.gd` |
 
 ## Trampas conocidas
 
@@ -125,11 +183,16 @@ Estado del punto: `en_juego`, `campo` (1 = izquierda, 2 = derecha), `paredes`, `
 - **Archivos `.tscn` a mano.** Si los editas a mano, respeta el formato de Godot 4.7: tienen `uid` y `unique_id`. Para cambios grandes de escena es mejor guiar a Martín por el editor o, tras editar, pedirle que abra la escena y la guarde.
 - **OneDrive.** El proyecto vive en OneDrive (`...\OneDrive - Educacyl\SEGUNDO\VIDEOJUEGOIS\juego`) y Martín trabaja desde el PC de casa y el de clase. OneDrive ha pisado archivos recién escritos alguna vez: si escribes un archivo, **comprueba que ha quedado bien**.
 - **Comprobar errores de script.** Si Godot está en el PATH, `godot --headless --path . --editor --quit` importa el proyecto y muestra los errores de los scripts. La prueba real es jugar con F5.
-- **Tests automáticos:** `tests/test_juego.gd` (escena `tests/test_juego.tscn`). Prueban el gorrión, el marcador con iguales y ventaja, el saque, las reglas, la lectura de teclas, el dash, la estamina, la siesta y el filtro de choques (42 comprobaciones). Se lanzan sin abrir el editor:
+- **Tests automáticos:** `tests/test_juego.gd` (escena `tests/test_juego.tscn`). Prueban el gorrión, el gato distraído, la bola de fuego, los climas, el marcador con iguales y ventaja, el saque, las reglas, la lectura de teclas, el dash, la estamina, la siesta y el filtro de choques (93 comprobaciones). Se lanzan sin abrir el editor:
   `godot --headless --path . res://tests/test_juego.tscn`
-  En Windows hay que usar el ejecutable `_console.exe` de Godot para ver la salida. Termina con `RESULTADO: X bien, Y mal` y sale con código 1 si algo falla. Tardan unos 15 segundos, porque algunas pruebas esperan a la animación del marcador.
+  En Windows hay que usar el ejecutable `_console.exe` de Godot para ver la salida (en el PC de casa: `C:\Users\MartinHernandez\Desktop\GODOT\Godot_v4.7.2-stable_win64_console.exe`). Termina con `RESULTADO: X bien, Y mal` y sale con código 1 si algo falla. **Un `SCRIPT ERROR` corta la prueba sin contar como fallo:** busca también esa cadena en la salida. Tardan unos 15 segundos, porque algunas pruebas esperan a la animación del marcador.
 - **Sigue `docs/TDD.md`:** prueba primero (rojo), luego el código (verde). Pon un ID a cada prueba (G, M, S, R, C, E, P...) y actualiza el catálogo, el registro de ejecuciones y, si arreglas un fallo, la tabla de fallos.
 - **Al cambiar reglas o añadir mecánicas, añade su prueba en `tests/test_juego.gd`** y pásalas todas antes de dar el trabajo por bueno. Para lo visual (que se vea bien, que se sienta bien) sigue haciendo falta jugar con F5; los `print` de Main en la pestaña Salida dicen el motivo de cada punto.
+
+## Trabajo en curso
+
+- **Pulir con Martín jugando** (las escenas de `scenes/demos/` ayudan a verlo sin jugar a dos manos): colores y oscuridad de la niebla (si quiere niebla gris y no solo más oscura, haría falta un shader que lea la pantalla), cuánto derrapa el hielo, la duración de la distracción y el aspecto del super saiyan.
+- **Capturas para revisar efectos:** funciona crear una escena temporal en `tests/` que instancie una demo y guarde `get_viewport().get_texture().get_image()` en PNG, lanzándola **con** ventana (sin `--headless`, que no dibuja). Bórrala después.
 
 ## Git
 
@@ -138,6 +201,7 @@ Estado del punto: `en_juego`, `campo` (1 = izquierda, 2 = derecha), `paredes`, `
 - **`.gitignore`:** ignora `.godot/`, `/android/` y `.idea/`. Los `.import` y `.uid` **sí** se suben.
 - **Tags:** `T2.2` (entrega de la práctica 2.2) y `prototipo` (primer prototipo completo).
 - **Exportación:** hay un preset de exportación para **Windows Desktop**, que genera `../JUEGO.exe`, fuera del repo.
+- **Ojo con la carpeta:** Martín tiene más de una copia o ruta del proyecto, y alguna vez ha hecho commit en la que no era. Antes de un commit, comprueba con `git status` que aparecen los cambios esperados. La buena (PC de casa) es `C:\Users\MartinHernandez\OneDrive - Educacyl\SEGUNDO\VIDEOJUEGOIS\juego`.
 
 ## Historial resumido
 
@@ -156,3 +220,8 @@ Estado del punto: `en_juego`, `campo` (1 = izquierda, 2 = derecha), `paredes`, `
    - "manda la primera tecla";
    - un choque cuenta un solo toque, que arregla los botes del rugby.
 5. **Iguales y ventaja** desde el 9-9, y selección de pelota con una sola frase en vez de estrellas.
+6. **Yuumi** (sexta gata), sprites **distraídos** de todos los gatos (aún sin usar) y el **gorrión** (aparición por toques del partido, decorativo).
+7. **Pruebas automáticas** (`tests/`, 42 comprobaciones) y **`docs/TDD.md`**, con metodología, catálogo, fallos y registro.
+8. **Gato distraído** (el gorrión invierte los controles de los dos 1,5 s), **bola de fuego** (2 golpes al doble con estela de meteorito) y **climas** (día, hielo que resbala y niebla con nubes), con pantalla de elección de clima. 83 comprobaciones.
+9. Tras jugarlo: el hielo arranca rápido (solo derrapa al girar y frenar), la bola de fuego revolotea, el gato prendido se pone **super saiyan** (pelo, ojos y aura de ki) y hay **escenas de demostración** en `scenes/demos/`. 93 comprobaciones.
+10. Super saiyan rehecho siguiendo un pixel art de Goku que pasó Martín: mechones curvos y gordos con contorno marrón, sombra naranja y brillos; ojos blancos con el iris verde; cejas rubias; aura de llama dorada con tres lenguas y rayitas de ki.

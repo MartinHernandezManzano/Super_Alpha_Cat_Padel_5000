@@ -7,6 +7,7 @@ extends Node
 
 const ESCENA_MAIN = preload("res://scenes/main.tscn")
 const Pajaro = preload("res://scripts/pajaro.gd")
+const Nube = preload("res://scripts/nube.gd")
 
 var pasadas: int = 0
 var fallidas: int = 0
@@ -18,6 +19,23 @@ func _ready() -> void:
 	await prueba_pajaro_sale_en_el_toque_8()
 	await prueba_pajaro_siguiente_entre_4_y_16()
 	await prueba_pajaro_cruza_y_se_borra()
+	await prueba_distraido_invierte_controles()
+	await prueba_distraido_pone_su_cara()
+	await prueba_pajaro_distrae_a_los_dos()
+	await prueba_reiniciar_quita_la_distraccion()
+	await prueba_fuego_sale_en_el_toque_12()
+	await prueba_fuego_coger_bola_enciende_al_gato()
+	await prueba_fuego_dos_golpes_al_doble()
+	await prueba_fuego_pelota_en_llamas()
+	await prueba_fuego_fin_de_punto_quita_la_bola()
+	await prueba_fuego_gato_super_saiyan()
+	await prueba_fuego_bola_revolotea()
+	await prueba_clima_dia_cambia_de_direccion_al_instante()
+	await prueba_clima_hielo_resbala()
+	await prueba_clima_hielo_se_aplica_a_los_dos()
+	await prueba_clima_hielo_saque_sin_inercia()
+	await prueba_clima_niebla_hay_nubes()
+	await prueba_clima_nube_cruza_y_se_borra()
 	await prueba_ventaja_e_iguales()
 	await prueba_saque_normal_y_en_iguales()
 	await prueba_dos_paredes_vale_tres_es_falta()
@@ -101,15 +119,305 @@ func prueba_pajaro_cruza_y_se_borra() -> void:
 	print("G-03 Gorrion: cruza la pista y se borra al salir")
 	var pajaro = Pajaro.new()
 	add_child(pajaro)
-	await get_tree().process_frame
+	# la x se mira nada mas crearlo: a 700 px/s en un solo frame ya puede haber entrado
 	var x_inicio: float = pajaro.position.x
+	await get_tree().process_frame
 	comprobar(pajaro.sprite.texture != null, "tiene su dibujo cargado")
 	comprobar(x_inicio < 0 or x_inicio > 960, "empieza fuera de la pantalla")
 	await espera(0.3)
 	comprobar(absf(pajaro.position.x - x_inicio) > 20, "se mueve")
-	# a 230 px/s tarda unos 4.5 s en cruzar los 1060 px
-	await espera(5.0)
-	comprobar(not is_instance_valid(pajaro), "al salir por el otro lado se borra")
+	# a 700 px/s tarda 1.5 s en cruzar los 1060 px (lo que dura la distraccion)
+	await espera(1.6)
+	comprobar(not is_instance_valid(pajaro), "en menos de 2 s ha cruzado y se ha borrado")
+
+# --- gato distraido ---
+
+func pajaros_de(main: Node) -> Array:
+	var lista: Array = []
+	for hijo in main.get_children():
+		if hijo.get_script() == Pajaro:
+			lista.append(hijo)
+	return lista
+
+func prueba_distraido_invierte_controles() -> void:
+	print("D-01 Distraido: los controles van al reves")
+	var main = await nuevo_partido()
+	var gato = main.get_node("Player1")
+	soltar_teclas()
+	gato.distraer(true)
+	Input.action_press("p1_derecha")
+	comprobar(gato.leer_direccion() == Vector2.LEFT, "derecha lo lleva a la izquierda")
+	soltar_teclas()
+	Input.action_press("p1_arriba")
+	comprobar(gato.leer_direccion() == Vector2.DOWN, "arriba lo lleva abajo")
+	soltar_teclas()
+	gato.distraer(false)
+	Input.action_press("p1_derecha")
+	comprobar(gato.leer_direccion() == Vector2.RIGHT, "sin distraccion, derecha vuelve a ser derecha")
+	soltar_teclas()
+	await cerrar(main)
+
+func prueba_distraido_pone_su_cara() -> void:
+	print("D-02 Distraido: cara de distraido, pero si se duerme manda la de dormido")
+	var main = await nuevo_partido()
+	var gato = main.get_node("Player1")
+	var sprite: Sprite2D = gato.get_node("Sprite2D")
+	gato.distraer(true)
+	comprobar(gato.textura_distraido != null and sprite.texture == gato.textura_distraido, "pone la cara de distraido")
+	gato.dormir()
+	comprobar(sprite.texture == gato.textura_dormido, "si se duerme pone la de dormido")
+	gato.despertar()
+	comprobar(sprite.texture == gato.textura_distraido, "al despertar sigue con la de distraido")
+	gato.distraer(false)
+	comprobar(sprite.texture == gato.textura, "sin distraccion vuelve su cara normal")
+	await cerrar(main)
+
+func prueba_pajaro_distrae_a_los_dos() -> void:
+	print("D-03 Distraido: mientras el pajaro esta en pantalla, los dos gatos van al reves")
+	var main = await nuevo_partido()
+	var gato1 = main.get_node("Player1")
+	var gato2 = main.get_node("Player2")
+	main.soltar_pajaro()
+	comprobar(gato1.distraido and gato2.distraido, "sale el pajaro: los dos distraidos")
+	main.soltar_pajaro()  # dos pajaros a la vez (raro, pero puede pasar)
+	var pajaros: Array = pajaros_de(main)
+	pajaros[0].queue_free()
+	await get_tree().process_frame
+	comprobar(gato1.distraido and gato2.distraido, "se va uno pero queda otro: siguen distraidos")
+	pajaros[1].queue_free()
+	await get_tree().process_frame
+	comprobar(not gato1.distraido and not gato2.distraido, "se van todos: los dos vuelven a la normalidad")
+	await cerrar(main)
+
+func prueba_reiniciar_quita_la_distraccion() -> void:
+	print("D-04 Distraido: al empezar el punto nadie esta distraido")
+	var main = await nuevo_partido()
+	var gato = main.get_node("Player1")
+	gato.distraer(true)
+	gato.reiniciar()
+	comprobar(not gato.distraido, "reiniciar le quita la distraccion")
+	comprobar(gato.get_node("Sprite2D").texture == gato.textura, "y le pone su cara normal")
+	await cerrar(main)
+
+# --- bola de fuego ---
+
+func prueba_fuego_sale_en_el_toque_12() -> void:
+	print("F-01 Fuego: la primera bola de fuego sale en el toque 12")
+	var main = await nuevo_partido()
+	for i in 11:
+		main.contar_toque()
+	comprobar(main.bola_fuego == null, "con 11 toques todavia no hay bola de fuego")
+	main.contar_toque()
+	comprobar(is_instance_valid(main.bola_fuego), "en el toque 12 sale")
+	var x: float = main.bola_fuego.position.x
+	comprobar(absf(x - main.X_RED) < 1.0, "sale encima de la red, a la misma distancia de los dos")
+	await cerrar(main)
+
+func prueba_fuego_coger_bola_enciende_al_gato() -> void:
+	print("F-02 Fuego: el gato que toca la bola de fuego se prende")
+	var main = await nuevo_partido()
+	var gato = main.get_node("Player1")
+	main.soltar_bola_fuego()
+	var bola = main.bola_fuego
+	bola._on_body_entered(gato)  # como si el gato la tocara
+	comprobar(gato.golpes_fuego == 2, "le quedan 2 golpes de fuego (" + str(gato.golpes_fuego) + ")")
+	comprobar(main.get_node("Player2").golpes_fuego == 0, "el otro gato no se entera")
+	await get_tree().process_frame
+	comprobar(not is_instance_valid(bola), "la bola de fuego desaparece al cogerla")
+	await cerrar(main)
+
+func prueba_fuego_dos_golpes_al_doble() -> void:
+	print("F-03 Fuego: los 2 golpes siguientes salen al doble, aunque pasen del tope")
+	var main = await nuevo_partido()
+	var ovillo = main.get_node("Ovillo")
+	var gato = main.get_node("Player1")
+	gato.encender()
+	ovillo.velocidad = 500.0
+	var normal: float = minf(500.0 * ovillo.aceleracion, ovillo.velocidad_maxima)
+	ovillo.ultimo_gato = null
+	ovillo.golpear(gato)
+	comprobar(is_equal_approx(ovillo.velocidad, normal * 2.0), "primer golpe al doble: " + str(ovillo.velocidad))
+	comprobar(ovillo.velocidad > ovillo.velocidad_maxima, "se pasa del tope de la pelota")
+	ovillo.tiempo_desde_golpe = 0.5
+	ovillo.golpear(gato)
+	comprobar(is_equal_approx(ovillo.velocidad, ovillo.velocidad_maxima * 2.0), "segundo golpe tambien al doble: " + str(ovillo.velocidad))
+	comprobar(gato.golpes_fuego == 0, "ya no le quedan golpes de fuego")
+	ovillo.tiempo_desde_golpe = 0.5
+	ovillo.golpear(gato)
+	comprobar(is_equal_approx(ovillo.velocidad, ovillo.velocidad_maxima), "el tercero es normal y vuelve al tope")
+	await cerrar(main)
+
+func prueba_fuego_pelota_en_llamas() -> void:
+	print("F-04 Fuego: la pelota va en llamas desde un golpe de fuego hasta el siguiente golpe normal")
+	var main = await nuevo_partido()
+	var ovillo = main.get_node("Ovillo")
+	var gato = main.get_node("Player1")
+	comprobar(not ovillo.en_llamas, "al empezar no arde")
+	gato.golpes_fuego = 1
+	ovillo.ultimo_gato = null
+	ovillo.golpear(gato)
+	comprobar(ovillo.en_llamas and ovillo.estela.emitting, "golpe de fuego: arde y suelta la estela")
+	ovillo.tiempo_desde_golpe = 0.5
+	ovillo.golpear(gato)
+	comprobar(not ovillo.en_llamas and not ovillo.estela.emitting, "golpe normal: se apaga")
+	gato.golpes_fuego = 1
+	ovillo.tiempo_desde_golpe = 0.5
+	ovillo.golpear(gato)
+	ovillo.parar()
+	comprobar(not ovillo.en_llamas, "al acabar el punto se apaga")
+	await cerrar(main)
+
+func prueba_fuego_fin_de_punto_quita_la_bola() -> void:
+	print("F-05 Fuego: al acabar el punto la bola de fuego desaparece")
+	var main = await nuevo_partido()
+	main.soltar_bola_fuego()
+	var bola = main.bola_fuego
+	empezar_punto(main, 1, 2, false)
+	main.fin_de_punto(2, "prueba")
+	await get_tree().process_frame
+	comprobar(not is_instance_valid(bola), "no queda bola de fuego en la pista")
+	await cerrar(main)
+
+func prueba_fuego_gato_super_saiyan() -> void:
+	print("F-06 Fuego: el gato prendido se pone super saiyan (pelo, ojos y aura) mientras le queden golpes")
+	var main = await nuevo_partido()
+	var gato = main.get_node("Player1")
+	comprobar(not gato.saiyan.visible and not gato.aura.visible, "al empezar es un gato normal")
+	gato.encender()
+	comprobar(gato.saiyan.visible and gato.aura.visible, "al encenderse: pelo, ojos y aura")
+	comprobar(gato.aura.get_index() < gato.get_node("Sprite2D").get_index(), "el aura va por detras del gato")
+	gato.gastar_golpe_fuego()
+	comprobar(gato.saiyan.visible, "con 1 golpe todavia es super saiyan")
+	gato.gastar_golpe_fuego()
+	comprobar(not gato.saiyan.visible and not gato.aura.visible, "gastados los 2 golpes vuelve a la normalidad")
+	await cerrar(main)
+
+func prueba_fuego_bola_revolotea() -> void:
+	print("F-07 Fuego: la bola de fuego revolotea por la pista sin salirse")
+	var main = await nuevo_partido()
+	main.soltar_bola_fuego()
+	var bola = main.bola_fuego
+	var recorrido: float = 0.0
+	var anterior: Vector2 = bola.position
+	var dentro: bool = true
+	var giros: int = 0
+	var rumbo: Vector2 = bola.direccion
+	# un segundo de vuelo (en segundos y no en frames: sin ventana godot va a mas de 60 fps)
+	var inicio: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - inicio < 1000:
+		await get_tree().process_frame
+		var paso: Vector2 = bola.position - anterior
+		recorrido += paso.length()
+		# cuenta las veces que cambia de rumbo (giros al azar y rebotes en los bordes)
+		if not bola.direccion.is_equal_approx(rumbo):
+			giros += 1
+			rumbo = bola.direccion
+		anterior = bola.position
+		if bola.position.x < 100 or bola.position.x > 860 or bola.position.y < 48 or bola.position.y > 433:
+			dentro = false
+	comprobar(recorrido > 250.0, "no se queda parada: recorre " + str(int(recorrido)) + " px en 1 s")
+	comprobar(giros >= 2, "cambia de rumbo a menudo (" + str(giros) + " cambios en 1 s)")
+	comprobar(dentro, "no se sale de la pista")
+	await cerrar(main)
+
+# --- clima ---
+
+func poner_clima(id: String) -> void:
+	# elige en Global el clima con ese id, como si se hubiera elegido en el menu
+	for i in Global.CLIMAS.size():
+		if Global.CLIMAS[i]["id"] == id:
+			Global.clima = i
+
+func contar_nubes(main: Node) -> int:
+	var n: int = 0
+	for hijo in main.get_children():
+		if hijo.get_script() == Nube:
+			n += 1
+	return n
+
+func prueba_clima_dia_cambia_de_direccion_al_instante() -> void:
+	print("T-01 Clima dia: el gato cambia de direccion al instante")
+	poner_clima("dia")
+	var main = await nuevo_partido()
+	var gato = main.get_node("Player1")
+	gato.velocity = Vector2(gato.velocidad, 0)
+	var v: Vector2 = gato.calcular_velocidad(Vector2.LEFT, 1.0 / 60.0)
+	comprobar(v == Vector2(-gato.velocidad, 0), "de ir a la derecha a ir a la izquierda en un frame")
+	await cerrar(main)
+
+func prueba_clima_hielo_resbala() -> void:
+	print("T-02 Clima hielo: el gato resbala, no cambia de direccion al instante")
+	poner_clima("dia")
+	var main = await nuevo_partido()
+	var gato = main.get_node("Player1")
+	gato.en_hielo = true
+	var paso: float = 1.0 / 60.0
+	# arrancar desde parado tiene que ser casi como en el suelo normal
+	gato.velocity = Vector2.ZERO
+	for i in 9:
+		gato.velocity = gato.calcular_velocidad(Vector2.RIGHT, paso)
+	comprobar(gato.velocity.is_equal_approx(Vector2(gato.velocidad, 0)), "desde parado arranca rapido: en 0,15 s ya va a su velocidad")
+	# girar 90 grados: va hacia arriba enseguida, pero sigue derrapando hacia la derecha
+	for i in 8:
+		gato.velocity = gato.calcular_velocidad(Vector2.UP, paso)
+	comprobar(gato.velocity.y < -gato.velocidad * 0.9 and gato.velocity.x > 0, "al girar derrapa: ya sube pero aun se va de lado")
+	gato.velocity = Vector2(gato.velocidad, 0)
+	gato.velocity = gato.calcular_velocidad(Vector2.LEFT, paso)
+	comprobar(gato.velocity.x > 0, "al pulsar izquierda, en el primer frame sigue yendo a la derecha")
+	for i in 120:
+		gato.velocity = gato.calcular_velocidad(Vector2.LEFT, paso)
+	comprobar(gato.velocity.is_equal_approx(Vector2(-gato.velocidad, 0)), "al rato ya va a la izquierda a su velocidad")
+	for i in 3:
+		gato.velocity = gato.calcular_velocidad(Vector2.ZERO, paso)
+	comprobar(gato.velocity.x < 0, "al soltar las teclas no frena en seco")
+	await cerrar(main)
+
+func prueba_clima_hielo_se_aplica_a_los_dos() -> void:
+	print("T-03 Clima: el clima elegido se aplica al empezar el partido")
+	poner_clima("hielo")
+	var main = await nuevo_partido()
+	comprobar(main.get_node("Player1").en_hielo and main.get_node("Player2").en_hielo, "hielo: los dos gatos sobre hielo")
+	await cerrar(main)
+	poner_clima("dia")
+	main = await nuevo_partido()
+	comprobar(not main.get_node("Player1").en_hielo and contar_nubes(main) == 0, "dia: ni hielo ni nubes")
+	await cerrar(main)
+
+func prueba_clima_hielo_saque_sin_inercia() -> void:
+	print("T-04 Clima hielo: al empezar el punto el gato esta parado (no arrastra el resbalon)")
+	poner_clima("hielo")
+	var main = await nuevo_partido()
+	var gato = main.get_node("Player1")
+	gato.velocity = Vector2(300, 0)
+	gato.reiniciar()
+	comprobar(gato.velocity == Vector2.ZERO, "velocidad a cero")
+	await cerrar(main)
+	poner_clima("dia")
+
+func prueba_clima_niebla_hay_nubes() -> void:
+	print("T-05 Clima niebla: hay nubes desde el principio y van saliendo mas")
+	poner_clima("niebla")
+	var main = await nuevo_partido()
+	var al_empezar: int = contar_nubes(main)
+	comprobar(al_empezar >= 2, "al empezar ya hay niebla (" + str(al_empezar) + " nubes)")
+	main.soltar_nube()
+	comprobar(contar_nubes(main) == al_empezar + 1, "soltar_nube anade una")
+	await cerrar(main)
+	poner_clima("dia")
+
+func prueba_clima_nube_cruza_y_se_borra() -> void:
+	print("T-06 Clima niebla: la nube cruza la pista y se borra al salir")
+	var nube = Nube.new()
+	add_child(nube)
+	comprobar(nube.position.x < 0, "empieza fuera de la pantalla, por la izquierda")
+	comprobar(nube.material != null and nube.material.blend_mode == CanvasItemMaterial.BLEND_MODE_MUL, "oscurece lo de debajo (mezcla multiplicar)")
+	var x_inicio: float = nube.position.x
+	await espera(0.3)
+	comprobar(nube.position.x > x_inicio, "se mueve hacia la derecha")
+	# la ponemos a punto de salir para no esperar medio minuto
+	nube.position.x = 1200.0
+	await espera(0.2)
+	comprobar(not is_instance_valid(nube), "al salir por la derecha se borra")
 
 # --- marcador ---
 

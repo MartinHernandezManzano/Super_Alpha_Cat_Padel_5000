@@ -4,6 +4,9 @@ extends CharacterBody2D
 signal toca_pared
 signal toca_gato(jugador: int)
 
+const Gato = preload("res://scripts/gato.gd")
+const Llamas = preload("res://scripts/llamas.gd")
+
 @export var velocidad_inicial: float = 380.0
 # cada golpe de gato multiplica la velocidad por esto (1.04 = +4%)
 @export var aceleracion: float = 1.035
@@ -33,16 +36,30 @@ const INERCIA_RUGBY: float = 120.0   # cuanto le cuesta girar, mas alto = gira m
 var forma: String = "circulo"
 var giro: float = 0.0        # velocidad de giro en radianes por segundo
 # para no contar dos veces el mismo golpe (lo pueden detectar gato y ovillo a la vez)
-var ultimo_gato = null
+var ultimo_gato: Gato = null
 var tiempo_desde_golpe: float = 0.0
 # lo mismo con las paredes: el rugby al girar puede rozar la misma pared varios frames seguidos
 # y eso tiene que contar como un solo toque
 const TIEMPO_MISMO_CHOQUE: float = 0.3
-var ultima_pared = null
+var ultima_pared: Node = null
 var tiempo_desde_pared: float = 0.0
+# fuego: un golpe de gato prendido la manda al doble (aunque pase del tope)
+# y va en llamas, con estela de meteorito, hasta el siguiente golpe normal
+@export var multiplicador_fuego: float = 2.0
+var en_llamas: bool = false
+var estela: CPUParticles2D
 
 func _ready() -> void:
 	velocidad = velocidad_inicial
+	# estela de llamas: muchas particulas cortas que se quedan atras
+	estela = Llamas.new()
+	estela.amount = 180
+	estela.lifetime = 0.3
+	estela.emission_sphere_radius = 6.0
+	estela.scale_amount_min = 4.0
+	estela.scale_amount_max = 8.0
+	estela.show_behind_parent = true
+	add_child(estela)
 
 func poner_pelota(datos: Dictionary) -> void:
 	# cambia aspecto, tamaño y velocidades segun la pelota elegida
@@ -93,14 +110,20 @@ func _physics_process(delta: float) -> void:
 			ultima_pared = otro
 			tiempo_desde_pared = 0.0
 
-func golpear(gato) -> void:
-	# si es el mismo gato hace nada, es el mismo golpe detectado dos veces
+func golpear(gato: Gato) -> void:
+	# si es el mismo gato no hace nada, es el mismo golpe detectado dos veces
 	if gato == ultimo_gato and tiempo_desde_golpe < TIEMPO_MISMO_CHOQUE:
 		return
 	ultimo_gato = gato
 	tiempo_desde_golpe = 0.0
 	# acelera un poco sin pasarse del maximo
 	velocidad = min(velocidad * aceleracion, velocidad_maxima)
+	# gato prendido: este golpe sale al doble y la pelota arde
+	if gato.gastar_golpe_fuego():
+		velocidad = velocidad * multiplicador_fuego
+		poner_llamas(true)
+	else:
+		poner_llamas(false)
 	# estilo air hockey: sale en la direccion del centro del gato hacia el ovillo
 	var direccion: Vector2 = (global_position - gato.global_position).normalized()
 	if forma == "rugby":
@@ -118,9 +141,19 @@ func parar() -> void:
 	rotation = 0.0
 	ultimo_gato = null
 	ultima_pared = null
+	poner_llamas(false)
 	set_physics_process(false)
 
-func sacar(direccion: Vector2, gato) -> void:
+func poner_llamas(si: bool) -> void:
+	en_llamas = si
+	estela.emitting = si
+	# la pelota tambien se pone naranja mientras arde
+	if si:
+		$Sprite2D.modulate = Color(1.0, 0.75, 0.5)
+	else:
+		$Sprite2D.modulate = Color(1, 1, 1)
+
+func sacar(direccion: Vector2, gato: Gato) -> void:
 	# el saque cuenta como golpe del que saca y empieza a velocidad inicial
 	velocidad = velocidad_inicial
 	impulso = 0.0

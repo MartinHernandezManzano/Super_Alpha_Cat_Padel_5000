@@ -9,7 +9,7 @@ Este documento recoge cómo se prueba el juego. Es un documento **vivo**: cada m
 
 ## 1. Objetivo
 
-Las reglas del juego (paredes, doble toque, cruce de la red, saque, ventaja) y sus mecánicas (dash, estamina, siesta, gorrión) tienen muchos casos límite, y varios fallos aparecieron solo jugando. Las pruebas automáticas sirven para tres cosas:
+Las reglas del juego (paredes, doble toque, cruce de la red, saque, ventaja) y sus mecánicas (dash, estamina, siesta, gorrión, gato distraído, bola de fuego, climas) tienen muchos casos límite, y varios fallos aparecieron solo jugando. Las pruebas automáticas sirven para tres cosas:
 
 1. **Asegurar que cada regla hace lo que dice el diseño**, sin tener que jugar un partido entero para comprobarlo.
 2. **Evitar regresiones:** que un cambio nuevo rompa algo que ya funcionaba sin que nadie se dé cuenta.
@@ -45,6 +45,7 @@ En Windows hay que usar el ejecutable de consola de Godot, el que acaba en `_con
 - **Salida:** cada prueba con su identificador y cada comprobación con `[OK]` o `[FALLO]`. Al final, `RESULTADO: X bien, Y mal`.
 - **Código de salida:** `0` si todo pasa y `1` si algo falla, para poder automatizarlo más adelante (por ejemplo, en GitHub Actions).
 - **Mensajes del juego:** entre las líneas de las pruebas salen también los `print` del juego (`saca el jugador...`, `PUNTO para...`). Son normales.
+- **Ojo con `SCRIPT ERROR`:** si una prueba llama a algo que no existe (lo normal en la fase roja), Godot corta esa prueba con un `SCRIPT ERROR` y sigue con la siguiente, **sin contarla como fallo**. El `RESULTADO` solo cuenta los `comprobar`. Antes de dar la batería por buena, mira que no haya ningún `SCRIPT ERROR` en la salida.
 
 ## 4. Organización del código de pruebas
 
@@ -68,6 +69,9 @@ En Windows hay que usar el ejecutable de consola de Godot, el que acaba en `_con
   | Letra | Área |
   |---|---|
   | G | Gorrión |
+  | D | Gato distraído |
+  | F | Bola de fuego |
+  | T | Clima (*tiempo*) |
   | M | Marcador |
   | S | Saque |
   | R | Reglas |
@@ -89,7 +93,24 @@ En Windows hay que usar el ejecutable de consola de Godot, el que acaba en `_con
 |---|---|---|---|---|
 | G-01 | Gorrión | No sale con 7 toques y sí en el 8.º (el saque cuenta) | `prueba_pajaro_sale_en_el_toque_8` | Requisito del gorrión |
 | G-02 | Gorrión | Los siguientes salen siempre entre 4 y 16 toques después, con huecos variados | `prueba_pajaro_siguiente_entre_4_y_16` | Requisito del gorrión |
-| G-03 | Gorrión | Tiene su dibujo, empieza fuera de pantalla, se mueve y se borra al salir | `prueba_pajaro_cruza_y_se_borra` | Requisito del gorrión |
+| G-03 | Gorrión | Tiene su dibujo, empieza fuera de pantalla, se mueve y en menos de 2 s ha cruzado y se ha borrado | `prueba_pajaro_cruza_y_se_borra` | Requisito del gorrión |
+| D-01 | Distraído | Con la distracción, derecha lleva a la izquierda y arriba lleva abajo; sin ella, todo normal | `prueba_distraido_invierte_controles` | Requisito del distraído |
+| D-02 | Distraído | Pone la cara de distraído; dormido manda la de dormido; al despertar sigue distraído | `prueba_distraido_pone_su_cara` | Requisito del distraído |
+| D-03 | Distraído | Al salir el pájaro se distraen los dos gatos; con dos pájaros, siguen hasta que se van los dos | `prueba_pajaro_distrae_a_los_dos` | Requisito del distraído |
+| D-04 | Distraído | Al empezar el punto nadie está distraído | `prueba_reiniciar_quita_la_distraccion` | Requisito del distraído |
+| F-01 | Fuego | La primera bola de fuego sale en el toque 12, encima de la red | `prueba_fuego_sale_en_el_toque_12` | Requisito de la bola de fuego |
+| F-02 | Fuego | El gato que la toca queda con 2 golpes de fuego, el otro no, y la bola desaparece | `prueba_fuego_coger_bola_enciende_al_gato` | Requisito de la bola de fuego |
+| F-03 | Fuego | Los 2 golpes siguientes salen al doble aunque pasen del tope; el tercero vuelve al tope | `prueba_fuego_dos_golpes_al_doble` | Requisito de la bola de fuego |
+| F-04 | Fuego | La pelota arde (con estela) desde un golpe de fuego hasta el siguiente golpe normal o el fin del punto | `prueba_fuego_pelota_en_llamas` | Requisito de la bola de fuego |
+| F-05 | Fuego | Al acabar el punto, la bola de fuego que estaba volando desaparece | `prueba_fuego_fin_de_punto_quita_la_bola` | Requisito de la bola de fuego |
+| F-06 | Fuego | El gato prendido se pone super saiyan (pelo, ojos y aura detrás del sprite) y vuelve a la normalidad al gastar los 2 golpes | `prueba_fuego_gato_super_saiyan` | Requisito del super saiyan |
+| F-07 | Fuego | La bola de fuego revolotea: recorre más de 250 px en 1 s, cambia de rumbo y no sale de la pista | `prueba_fuego_bola_revolotea` | Petición de Martín tras jugar |
+| T-01 | Clima | De día el gato cambia de dirección al instante | `prueba_clima_dia_cambia_de_direccion_al_instante` | Requisito del clima |
+| T-02 | Clima | En hielo arranca rápido (0,15 s), derrapa al girar, tarda en dar la vuelta y en frenar | `prueba_clima_hielo_resbala` | Requisito del clima y fallo 4 |
+| T-03 | Clima | El clima elegido se aplica: hielo a los dos gatos; de día ni hielo ni nubes | `prueba_clima_hielo_se_aplica_a_los_dos` | Requisito del clima |
+| T-04 | Clima | Al empezar el punto el gato está parado (no arrastra el resbalón) | `prueba_clima_hielo_saque_sin_inercia` | Requisito del clima |
+| T-05 | Clima | Con niebla hay nubes desde el principio y van saliendo más | `prueba_clima_niebla_hay_nubes` | Requisito del clima |
+| T-06 | Clima | La nube oscurece lo de debajo (mezcla multiplicar), cruza y se borra al salir | `prueba_clima_nube_cruza_y_se_borra` | Requisito del clima |
 | M-01 | Marcador | Iguales desde 9-9, ventaja con el nombre del gato, se gana de 2 | `prueba_ventaja_e_iguales` | Requisito de ventaja |
 | S-01 | Saque | Cambia cada 2 puntos; en iguales, cada punto; nadie encadena 3 al llegar al 9-9 | `prueba_saque_normal_y_en_iguales` | Requisito de ventaja |
 | R-01 | Reglas | 2 paredes en un campo valen; la 3.ª es punto del rival | `prueba_dos_paredes_vale_tres_es_falta` | Regla 1 |
@@ -112,6 +133,7 @@ Cada fallo que aparece jugando se reproduce primero con una prueba (rojo), se co
 | 1 | Un gato pegado a la red provocaba un doble toque falso | El campo se decidía por el centro de la pelota; el gato la tocaba antes de que cruzara | Solo cambia de campo al cruzar entera; un toque desde la red cuenta como llegada al campo | R-03, R-04 |
 | 2 | Con izquierda y derecha pulsadas, el gato se quedaba quieto | `Input.get_vector` suma -1 + 1 = 0 | Lectura por eje que recuerda la tecla que manda | C-01 |
 | 3 | El rugby daba falta al tocar una sola vez tu pared | Al girar, rozaba la misma pared varios fotogramas y cada roce contaba | Un mismo choque (pared o gato) en menos de 0,3 s cuenta una vez | P-01 |
+| 4 | En el hielo los gatos tardaban mucho en arrancar | Toda la velocidad cambiaba despacio (`move_toward` con el mismo agarre para acelerar y frenar) | La velocidad se parte en "hacia donde quiere ir" (acelera rápido con `arranque_hielo`) y "de lado o al revés" (se pierde despacio con `agarre_hielo`) | T-02 |
 
 ## 7. Registro de ejecuciones
 
@@ -120,6 +142,15 @@ Cada fallo que aparece jugando se reproduce primero con una prueba (rojo), se co
 | 2026-12-16 | 4.7.2 headless | 30 / 30 | Primera batería (G, M, S, R, C) |
 | 2026-12-16 | 4.7.2 headless | 42 / 42 | Se añaden E-01 a E-04 y P-01; semilla fija |
 | 2026-12-16 | 4.7.2 headless | Mutaciones detectadas | Ver detalle abajo |
+| 2026-12-16 | 4.7.2 headless | 41 / 42 + errores | Rojo de D-01 a D-04 (aún no existía la distracción) y G-03 (el pájaro tardaba 4,6 s) |
+| 2026-12-16 | 4.7.2 headless | 54 / 54 | Gato distraído en verde. G-03 cambiado: la x se mira nada más crear el pájaro |
+| 2026-12-16 | 4.7.2 headless | 54 / 54 + errores | Rojo de F-01 a F-05 (no existía la bola de fuego) |
+| 2026-12-16 | 4.7.2 headless | 70 / 70 | Bola de fuego en verde |
+| 2026-12-16 | 4.7.2 headless | 70 / 76 + errores | Rojo de T-01 a T-06 (no existían los climas) |
+| 2026-12-16 | 4.7.2 headless | 83 / 83 | Climas en verde |
+| 2026-12-16 | 4.7.2 headless | 84 / 87 + errores | Rojo: arranque en hielo (T-02), super saiyan (F-06) y bola que revolotea (F-07) |
+| 2026-12-16 | 4.7.2 headless | 93 / 93 | En verde. F-07 mide en segundos y no en frames (sin ventana Godot va a más de 60 fps) |
+| 2026-12-16 | 4.7.2 headless | 93 / 93 | Super saiyan rehecho (solo dibujo: pelo, ojos y aura). F-06 sigue valiendo; lo visual se revisa con `demo_saiyan` |
 
 **Comprobación por mutaciones** (2026-12-16). En cada una se rompió un solo punto del código y se volvió a ejecutar la batería:
 
@@ -132,22 +163,20 @@ Cada fallo que aparece jugando se reproduce primero con una prueba (rojo), se co
 
 ## 8. Cobertura y pendientes
 
-**Cubierto:** reglas del punto, marcador, iguales y ventaja, saque, gorrión (aparición y movimiento), lectura de teclas, dash, estamina, siesta y filtro de choques.
+**Cubierto:** reglas del punto, marcador, iguales y ventaja, saque, gorrión (aparición y movimiento), gato distraído, bola de fuego (aparición, coger, golpes al doble, llamas), climas (hielo y niebla), lectura de teclas, dash, estamina, siesta y filtro de choques.
 
 **Sin prueba automática todavía:**
 
 | Qué | Por qué | Cómo se prueba ahora |
 |---|---|---|
 | Física del rugby y bote de cada pelota | Depende de la simulación física; es más de sensaciones | Jugando |
-| Pantallas de selección (gatos y pelota) | Pruebas de interfaz | Jugando |
+| Pantallas de selección (gatos, pelota y clima) | Pruebas de interfaz | Jugando |
+| Aspecto de llamas, escarcha, nubes, pelo y aura | Visual | Jugando, o con las escenas de `scenes/demos/` (F6) |
+| Vuelo de la bola de fuego y que un gato la coja de verdad (choque físico) | Depende de la física; se prueba la señal llamando a `_on_body_entered` | Jugando |
 | Animación del marcador y mensajes | Visual | Jugando |
 | Recuperación de estamina en el tiempo | Fácil de añadir: medir la estamina tras X segundos quieto o moviéndose | Pendiente |
 
-**Próximas pruebas previstas:**
-- el **gato distraído** cuando se defina la mecánica (a quién afecta, qué le pasa, cuánto dura);
-- la **bola de fuego** (al tocarla, los 2 siguientes golpes salen al doble de velocidad).
-
-Se escribirán **antes** de programarlas.
+**Próximas pruebas previstas:** las de cada mecánica nueva, escritas **antes** de programarla.
 
 ## 9. Lista de comprobación antes de un commit
 

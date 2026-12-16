@@ -1,9 +1,10 @@
 extends Node2D
 
-# gorrion que cruza la pista de lado a lado, de momento solo de adorno
-# (no choca con nada: no tiene colision)
+# gorrion que cruza la pista de lado a lado (no choca con nada: no tiene colision)
+# main distrae a los gatos mientras esta en pantalla, asi que su velocidad marca
+# cuanto dura la distraccion: 1060 px a 700 px/s = 1.5 s
 
-@export var velocidad: float = 230.0
+@export var velocidad: float = 700.0
 var direccion: int = 1        # 1 = hacia la derecha, -1 = hacia la izquierda
 var tiempo: float = 0.0
 var y_base: float = 0.0

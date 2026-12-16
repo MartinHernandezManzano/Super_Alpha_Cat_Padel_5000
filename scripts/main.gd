@@ -17,13 +17,36 @@ const X_RED: float = 480.0
 @export var max_paredes: int = 2
 var partido_terminado: bool = false
 
+# los scripts como tipos, para poder escribir var gato: Gato
+const Gato = preload("res://scripts/gato.gd")
+
 # gorrion: sale por primera vez en el toque 8 del partido y luego cada X toques al azar
+# mientras cruza (1.5 s) los dos gatos van con los controles al reves
 const Pajaro = preload("res://scripts/pajaro.gd")
 @export var toques_primer_pajaro: int = 8
 @export var toques_entre_pajaros_min: int = 4
 @export var toques_entre_pajaros_max: int = 16
 var toques_partido: int = 0      # toques de gato en todo el partido, el saque cuenta
 var proximo_pajaro: int = 8      # en que toque sale el siguiente pajaro
+var pajaros_en_pista: int = 0    # casi siempre 0 o 1, pero por si coinciden dos
+
+# bola de fuego: igual que el pajaro, sale segun los toques del partido
+# el gato que la coge tiene sus 2 golpes siguientes al doble de velocidad
+const BolaFuego = preload("res://scripts/bola_fuego.gd")
+@export var toques_primer_fuego: int = 12
+@export var toques_entre_fuegos_min: int = 10
+@export var toques_entre_fuegos_max: int = 20
+var proximo_fuego: int = 12
+var bola_fuego: Area2D = null    # la que esta en la pista, null si no hay
+
+# clima: dia (tal cual), hielo (los gatos resbalan) o niebla (nubes que oscurecen)
+const Escarcha = preload("res://scripts/escarcha.gd")
+const Nube = preload("res://scripts/nube.gd")
+@export var nubes_al_empezar: int = 4
+@export var segundos_entre_nubes_min: float = 2.5
+@export var segundos_entre_nubes_max: float = 5.0
+var hay_niebla: bool = false
+var tiempo_nube: float = 0.0     # lo que falta para la siguiente nube
 
 var sacador: int = 1
 var puntos_jugados: int = 0
@@ -40,8 +63,8 @@ var puntos2: int = 0
 
 func _ready() -> void:
 	# carga los gatos elegidos en la pantalla de seleccion
-	$Player1.poner_gato(Global.TEXTURAS[Global.gato1], Global.NOMBRES[Global.gato1], Global.TEXTURAS_DORMIDO[Global.gato1])
-	$Player2.poner_gato(Global.TEXTURAS[Global.gato2], Global.NOMBRES[Global.gato2], Global.TEXTURAS_DORMIDO[Global.gato2])
+	$Player1.poner_gato(Global.TEXTURAS[Global.gato1], Global.NOMBRES[Global.gato1], Global.TEXTURAS_DORMIDO[Global.gato1], Global.TEXTURAS_DISTRAIDO[Global.gato1])
+	$Player2.poner_gato(Global.TEXTURAS[Global.gato2], Global.NOMBRES[Global.gato2], Global.TEXTURAS_DORMIDO[Global.gato2], Global.TEXTURAS_DISTRAIDO[Global.gato2])
 	# carga la pelota elegida
 	$Ovillo.poner_pelota(Global.PELOTAS[Global.pelota])
 	# conectamos por codigo las señales del ovillo
@@ -52,7 +75,41 @@ func _ready() -> void:
 	$HUD/Resumen/Mensaje.visible = false
 	actualizar_textos()
 	proximo_pajaro = toques_primer_pajaro
+	proximo_fuego = toques_primer_fuego
+	aplicar_clima()
 	preparar_saque()
+
+func _process(delta: float) -> void:
+	# con niebla van saliendo nubes todo el rato, tambien entre puntos
+	if not hay_niebla:
+		return
+	tiempo_nube -= delta
+	if tiempo_nube <= 0:
+		soltar_nube()
+		tiempo_nube = randf_range(segundos_entre_nubes_min, segundos_entre_nubes_max)
+
+func aplicar_clima() -> void:
+	var clima: Dictionary = Global.CLIMAS[Global.clima]
+	# tinte de la foto de la pista (blanco = tal cual)
+	$Pista.modulate = clima["color"]
+	if clima["id"] == "hielo":
+		$Player1.en_hielo = true
+		$Player2.en_hielo = true
+		# la escarcha va dentro de la pista: se pinta encima de la foto y debajo de todo lo demas
+		$Pista.add_child(Escarcha.new())
+	elif clima["id"] == "niebla":
+		hay_niebla = true
+		# unas cuantas nubes ya repartidas por la pista para que haya niebla desde el saque
+		for i in nubes_al_empezar:
+			var nube: Node2D = soltar_nube()
+			nube.position.x = randf_range(-100.0, 860.0)
+		tiempo_nube = randf_range(segundos_entre_nubes_min, segundos_entre_nubes_max)
+	print("clima: ", clima["nombre"])
+
+func soltar_nube() -> Node2D:
+	var nube: Node2D = Nube.new()
+	add_child(nube)
+	return nube
 
 func _physics_process(_delta: float) -> void:
 	if not en_juego:
@@ -76,10 +133,10 @@ func cambiar_de_campo(nuevo_campo: int) -> bool:
 func _on_ovillo_toca_pared() -> void:
 	if not en_juego:
 		return
-	# regla 1: dos paredes en el mismo campo
+	# regla 1: mas de max_paredes paredes en el mismo campo
 	paredes += 1
 	if paredes > max_paredes:
-		fin_de_punto(rival(campo), "dos paredes en el campo " + str(campo))
+		fin_de_punto(rival(campo), str(paredes) + " paredes en el campo " + str(campo))
 
 func _on_ovillo_toca_gato(jugador: int) -> void:
 	if not en_juego:
@@ -104,11 +161,45 @@ func contar_toque() -> void:
 		# el siguiente sale dentro de un numero de toques al azar (todos igual de probables)
 		proximo_pajaro = toques_partido + randi_range(toques_entre_pajaros_min, toques_entre_pajaros_max)
 		soltar_pajaro()
+	if toques_partido >= proximo_fuego:
+		proximo_fuego = toques_partido + randi_range(toques_entre_fuegos_min, toques_entre_fuegos_max)
+		# si todavia hay una volando no sale otra
+		if not is_instance_valid(bola_fuego):
+			soltar_bola_fuego()
 
 func soltar_pajaro() -> void:
-	var pajaro = Pajaro.new()
+	var pajaro: Node2D = Pajaro.new()
 	add_child(pajaro)
+	# tree_exited la emite godot solo cuando el pajaro se borra (al salir de la pantalla)
+	pajaro.tree_exited.connect(_on_pajaro_se_va)
+	pajaros_en_pista += 1
+	$Player1.distraer(true)
+	$Player2.distraer(true)
 	print("pajaro! (toque ", toques_partido, ", el siguiente en el toque ", proximo_pajaro, ")")
+
+func _on_pajaro_se_va() -> void:
+	pajaros_en_pista -= 1
+	# si aun queda otro pajaro cruzando, siguen distraidos
+	if pajaros_en_pista > 0:
+		return
+	pajaros_en_pista = 0
+	# si el partido se esta cerrando los gatos ya no estan, no hay a quien avisar
+	if not is_inside_tree():
+		return
+	$Player1.distraer(false)
+	$Player2.distraer(false)
+
+func soltar_bola_fuego() -> void:
+	bola_fuego = BolaFuego.new()
+	# sale encima de la red, a una altura al azar: igual de lejos de los dos
+	bola_fuego.position = Vector2(X_RED, randf_range(100.0, 380.0))
+	bola_fuego.cogida.connect(_on_bola_fuego_cogida)
+	add_child(bola_fuego)
+	print("bola de fuego! (toque ", toques_partido, ", la siguiente en el toque ", proximo_fuego, ")")
+
+func _on_bola_fuego_cogida(jugador: int) -> void:
+	gato_de(jugador).encender()
+	bola_fuego = null
 
 func campo_del_ovillo() -> int:
 	# solo cambia de campo cuando el ovillo ha pasado la red entero (centro + radio)
@@ -125,6 +216,11 @@ func rival(jugador: int) -> int:
 	if jugador == 1:
 		return 2
 	return 1
+
+func gato_de(jugador: int) -> Gato:
+	if jugador == 1:
+		return $Player1
+	return $Player2
 
 func preparar_saque() -> void:
 	esperando_saque = true
@@ -169,19 +265,13 @@ func preparar_saque() -> void:
 func _on_player_interact_requested(jugador: int) -> void:
 	# en mitad del punto la tecla de saque sirve para hacer dash
 	if en_juego:
-		var gato = $Player1
-		if jugador == 2:
-			gato = $Player2
-		gato.dash()
+		gato_de(jugador).dash()
 		return
 	if not esperando_saque or jugador != sacador:
 		return
 	esperando_saque = false
-	var gato_saca = $Player1
-	var gato_resta = $Player2
-	if sacador == 2:
-		gato_saca = $Player2
-		gato_resta = $Player1
+	var gato_saca: Gato = gato_de(sacador)
+	var gato_resta: Gato = gato_de(rival(sacador))
 	var direccion: Vector2 = (gato_resta.position - $Ovillo.position).normalized()
 	$Ovillo.sacar(direccion, gato_saca)
 	# el saque cuenta como primer golpe del que saca
@@ -200,6 +290,10 @@ func fin_de_punto(ganador: int, motivo: String) -> void:
 	$Player1.set_physics_process(false)
 	$Player2.set_physics_process(false)
 	print("PUNTO para el jugador ", ganador, " -> ", motivo)
+	# la bola de fuego no pasa al punto siguiente (el gato prendido si sigue prendido)
+	if is_instance_valid(bola_fuego):
+		bola_fuego.queue_free()
+	bola_fuego = null
 	# animacion del marcador, espera a que termine antes de seguir
 	await mostrar_punto(ganador)
 	# se gana llegando a los puntos de victoria con 2 de diferencia
@@ -275,9 +369,7 @@ func actualizar_textos() -> void:
 func terminar_partido(ganador: int) -> void:
 	partido_terminado = true
 	# busca el gato que ha ganado para sacar su nombre
-	var gato_ganador = $Player1
-	if ganador == 2:
-		gato_ganador = $Player2
+	var gato_ganador: Gato = gato_de(ganador)
 	# deja el marcador grande fijo con el mensaje de victoria
 	$HUD/MarcadorPeq.visible = false
 	$HUD/Resumen.visible = true

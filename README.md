@@ -8,15 +8,16 @@ Proyecto de la asignatura **Motores de Videojuegos** (2.º DAM, IES Ribera de Ca
 
 1. **Elige tu gatete:** cada jugador elige el suyo y marca *listo*. No se puede repetir gato.
 2. **Elige la pelota:** cualquiera de los dos la cambia y la confirma.
-3. **Partido:** gana quien llega antes a **10 puntos** con **2 de diferencia**.
-4. Al terminar, se vuelve a la elección de gatos.
+3. **Elige el clima:** día, hielo o niebla. También lo elige cualquiera de los dos.
+4. **Partido:** gana quien llega antes a **10 puntos** con **2 de diferencia**.
+5. Al terminar, se vuelve a la elección de gatos.
 
 ### Controles
 
 | Acción | Jugador 1 | Jugador 2 |
 |---|---|---|
 | Moverse | W A S D | Flechas |
-| Elegir gato / pelota | A / D | ← / → |
+| Elegir gato / pelota / clima | A / D | ← / → |
 | Listo / Sacar / Dash | Espacio | Enter |
 
 Si pulsas a la vez dos direcciones contrarias (izquierda y derecha), **manda la que pulsaste primero**. Al soltarla, el gato pasa a la otra. Así nunca se queda parado.
@@ -44,7 +45,7 @@ Detalles de las reglas:
 
 ## Gatos
 
-Cinco gatos reales: **Miguel**, **Uma**, **Tinsel**, **Mati** y **Кошка**. Cada uno tiene un sprite normal y otro con los ojos cerrados para cuando se duerme.
+Seis gatos: **Miguel**, **Uma**, **Tinsel**, **Mati**, **Кошка** y **Yuumi**. Cada uno tiene tres caras: la normal, una con los ojos cerrados para cuando se duerme y otra con las pupilas como platos para cuando se distrae.
 
 ### Dash, estamina y siesta
 
@@ -55,6 +56,28 @@ Cinco gatos reales: **Miguel**, **Uma**, **Tinsel**, **Mati** y **Кошка**. 
 - La estamina se recupera sola: **rápido si estás quieto** y lento si te mueves.
 - Intentar un dash sin estamina deja al gato **dormido 1 segundo**: no se mueve y pone cara de dormido. Si la pelota le da, rebota en él y cuenta como toque.
 - Cada punto empieza con los gatos descansados.
+
+## Sorpresas del partido
+
+### El gorrión (gato distraído)
+
+Un gorrión cruza la pista de vez en cuando: el primero en el **toque 8** del partido y los siguientes cada **4 a 16 toques**, al azar. Mientras cruza (**1,5 segundos**), **los dos gatos se distraen** y sus **controles van al revés**: arriba es abajo y derecha es izquierda (el dash también). Al irse el pájaro, todo vuelve a la normalidad.
+
+### La bola de fuego
+
+En el **toque 12** del partido aparece una **bola de fuego** encima de la red, y luego otra cada **10 a 20 toques**. Revolotea a lo loco por la pista unos **8 segundos** (parpadea antes de irse). La pelota la atraviesa.
+
+- El gato que la toca **se pone en modo super saiyan**: pelo dorado de mechones curvos (como el pixel art de Goku), ojos de anime blancos con el iris verde, cejas rubias de enfadado y un **aura de ki** dorada con lenguas de fuego que tiemblan y rayitas de luz que suben. Sus **2 golpes siguientes** salen al **doble de velocidad**, aunque pasen del tope de la pelota. Al gastarlos, vuelve a ser un gato normal.
+- Tras un golpe de fuego, la pelota **arde** y deja una **estela de llamas** hasta el siguiente golpe normal, que la devuelve a su tope.
+- El saque no gasta golpes de fuego. Si el punto acaba, el gato sigue en super saiyan, pero la bola de fuego que estuviera volando desaparece.
+
+## Climas
+
+| Clima | Qué pasa |
+|---|---|
+| Día | La pista tal cual. |
+| Hielo | Pista azulada con escarcha. Los gatos **arrancan casi normal**, pero **derrapan** al girar y **resbalan** al frenar o al dar la vuelta. |
+| Niebla | Van pasando nubes que **oscurecen** lo que tienen debajo, sin taparlo (un guiño a Valladolid). |
 
 ## Pelotas
 
@@ -79,6 +102,14 @@ Tiene forma de balón de rugby (también la colisión) y **gira** mientras vuela
 
 Con los gatos se tuerce menos (hasta 20° si le das de refilón), para no perder el control.
 
+## Escenas de demostración
+
+En `scenes/demos/` hay una escena por efecto, que lo deja **activo todo el rato** para verlo sin jugar un partido: `demo_saiyan`, `demo_distraido`, `demo_llamas` (pelota en llamas), `demo_bola_fuego`, `demo_hielo` y `demo_niebla`.
+
+- **Cómo se usan:** en el editor, abre la escena con doble clic en el panel *Sistema de archivos* y pulsa **F6** (*Ejecutar escena actual*). F5 sigue lanzando el juego normal.
+- Es un partido de verdad, pero **sin reglas ni puntos**: los gatos se mueven con sus teclas desde el principio.
+- Todas usan el mismo script, `scripts/demos/demo.gd`. El efecto se elige en el inspector, con el desplegable `efecto`.
+
 ## Estructura
 
 ```
@@ -87,28 +118,42 @@ res://
 │   ├── main.tscn                 partido: pista, paredes, red, gatos, pelota y HUD
 │   ├── ovillo.tscn               la pelota (cambia de aspecto y forma según la elegida)
 │   ├── player/gato.tscn          un mismo gato reutilizado para los dos jugadores
-│   └── ui/
-│       ├── seleccion.tscn        elección de gatos (escena principal)
-│       └── seleccion_pelota.tscn elección de pelota
+│   ├── ui/
+│   │   ├── seleccion.tscn        elección de gatos (escena principal)
+│   │   ├── seleccion_pelota.tscn elección de pelota
+│   │   └── seleccion_clima.tscn  elección de clima
+│   └── demos/                    una escena por efecto, para verlo sin jugar (F6)
 ├── scripts/
 │   ├── main.gd                   reglas, saque, marcador, ventaja y fin de partido
 │   ├── gato.gd                   movimiento, teclas, dash, estamina y siesta
 │   ├── ovillo.gd                 movimiento, rebotes, bote, física del rugby; avisa con señales
 │   ├── seleccion.gd              elección de gatos
 │   ├── seleccion_pelota.gd       elección de pelota
-│   └── global.gd                 Autoload: datos de gatos y pelotas, y lo elegido
+│   ├── seleccion_clima.gd        elección de clima (con el clima en vivo de fondo)
+│   ├── pajaro.gd                 gorrión que cruza la pista
+│   ├── bola_fuego.gd             bola de fuego que vuela por la pista
+│   ├── llamas.gd                 partículas de fuego pixel art (estela de la pelota y bola de fuego)
+│   ├── saiyan.gd                 pelo de super saiyan, ojos de anime y cejas, dibujados encima del gato
+│   ├── aura_ki.gd                aura de ki con forma de llama y rayitas de luz, detrás del gato
+│   ├── demos/demo.gd             script de las escenas de demostración
+│   ├── escarcha.gd               dibujo del hielo encima de la pista
+│   ├── nube.gd                   nube de niebla
+│   └── global.gd                 Autoload: datos de gatos, pelotas y climas, y lo elegido
 ├── assets/                       sprites, fuente e imagen de la pista
-└── docs/pruebas.md               pruebas de la práctica T2.2
+├── tests/                        pruebas automáticas
+└── docs/                         TDD.md (pruebas) y pruebas.md (práctica T2.2)
 ```
 
 ### Comunicación entre nodos
 
 - **La pelota** emite `toca_pared` y `toca_gato(jugador)`. No sabe nada de reglas.
 - **Los gatos** emiten `interact_requested(jugador)` al pulsar su tecla. Cada gato gestiona su propia estamina y su siesta.
+- **La bola de fuego** emite `cogida(jugador)` cuando un gato la toca.
 - **Main** escucha todas las señales y decide:
   - si estamos esperando el saque, saca; si estamos en juego, le pide al gato un dash;
-  - aplica las reglas, cuenta los puntos y gestiona el saque, las iguales y la ventaja.
-- **Global** (Autoload) guarda los datos de gatos y pelotas, y lo que se ha elegido, entre escenas.
+  - aplica las reglas, cuenta los puntos y gestiona el saque, las iguales y la ventaja;
+  - suelta el gorrión y la bola de fuego según los toques, distrae o prende a los gatos y aplica el clima.
+- **Global** (Autoload) guarda los datos de gatos, pelotas y climas, y lo que se ha elegido, entre escenas.
 
 ## Ajustar el juego
 
@@ -120,12 +165,20 @@ Casi todo se ajusta sin tocar la lógica:
 | Velocidad del gato, dash, estamina y siesta | Inspector de **gato.tscn** |
 | Datos de cada pelota (tamaño, velocidades, bote, frenado) | `scripts/global.gd`, lista `PELOTAS` |
 | Comportamiento del rugby | Inspector de **ovillo.tscn**: `friccion_rugby`, `giro_maximo`, `desvio_gato` |
+| Gorrión y bola de fuego (cuándo salen) | Inspector de **Main**: `toques_primer_pajaro`, `toques_primer_fuego` y sus mínimos y máximos |
+| Cuánto dura la distracción | `velocidad` de `scripts/pajaro.gd` (cruza 1060 px) |
+| Golpes de fuego y cuánto multiplican | Inspector de **gato.tscn** (`golpes_por_fuego`) y de **ovillo.tscn** (`multiplicador_fuego`) |
+| Cuánto resbalan los gatos en el hielo | Inspector de **gato.tscn**: `arranque_hielo` (lo rápido que arrancan) y `agarre_hielo` (más bajo = derrapa y resbala más) |
+| Cómo revolotea la bola de fuego | `scripts/bola_fuego.gd`: `velocidad`, `aleteo` |
+| Pelo y aura del super saiyan | `scripts/saiyan.gd` (lista `MECHONES` y colores) y `scripts/aura_ki.gd` (`LENGUAS`, tamaños y colores) |
+| Nubes de la niebla | Inspector de **Main** (`nubes_al_empezar`, segundos entre nubes) y colores en `scripts/nube.gd` |
+| Tinte de la pista en cada clima | `scripts/global.gd`, lista `CLIMAS` |
 
 Para probar la ventaja sin jugar un partido entero, baja `puntos_victoria` a 3: las iguales empiezan al 2-2.
 
 ## Pruebas
 
-El juego tiene pruebas automáticas en `tests/test_juego.gd` (reglas, marcador, saque, gorrión, controles, dash y siesta). Se lanzan sin abrir el editor:
+El juego tiene pruebas automáticas en `tests/test_juego.gd` (reglas, marcador, saque, gorrión, gato distraído, bola de fuego, climas, controles, dash y siesta). Se lanzan sin abrir el editor:
 
 ```
 godot --headless --path . res://tests/test_juego.tscn

@@ -97,5 +97,5 @@ var gato2: int = 1
 var pelota: int = 0
 # clima elegido
 var clima: int = 0
-# extras elegidos: al empezar, todo (como se jugaba antes de poder elegir)
-var extras: int = 2
+# extras elegidos: al abrir el juego, normal (sin sorpresas)
+var extras: int = 0

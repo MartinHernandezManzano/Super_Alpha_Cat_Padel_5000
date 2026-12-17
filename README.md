@@ -8,7 +8,7 @@ Proyecto de la asignatura **Motores de Videojuegos** (2.º DAM, IES Ribera de Ca
 
 1. **Elige tu gatete:** cada jugador elige el suyo y marca *listo*. No se puede repetir gato.
 2. **Elige la pelota:** cualquiera de los dos la cambia y la confirma.
-3. **Elige los extras:** **normal** (solo gatos y pelota), **gorrión** (sale el gorrión, que lía los controles) o **super saiyan** (el gorrión y la esfera del dragón). Al empezar está marcado super saiyan. También lo elige cualquiera de los dos.
+3. **Elige los extras:** **normal** (solo gatos y pelota), **gorrión** (sale el gorrión, que lía los controles) o **super saiyan** (el gorrión y la esfera del dragón). Al abrir el juego está marcado normal. También lo elige cualquiera de los dos.
 4. **Elige el clima:** día, hielo o niebla. También lo elige cualquiera de los dos.
 5. **Partido:** gana quien llega antes a **10 puntos** con **2 de diferencia**.
 6. Al terminar, **Espacio o Enter** da la **revancha** con los mismos gatos, pelota, extras y clima, y **Esc** vuelve a la elección de gatos.

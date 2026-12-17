@@ -139,10 +139,11 @@ En Windows hay que usar el ejecutable de consola de Godot, el que acaba en `_con
 | H-04 | Pantalla | Al ganar, el mensaje explica la revancha y cómo volver a elegir gatos | `prueba_final_con_revancha` | Arreglos rápidos: revancha |
 | H-05 | Pantalla | La fuente del juego lleva delante Tildes Gato (solo Á É Í Ó Ú Ü Ñ) y Press Start 2P de respaldo, con la misma altura de línea | `prueba_mayusculas_con_tilde` | Petición de Martín: tildes en mayúscula |
 | H-06 | Pantalla | En la pausa, R (revancha) y Q (salir al menú) marcan la tecla como usada **antes** de avisar a Main, porque al avisar Main cambia de escena y el menú sale del árbol | `prueba_pausa_revancha_y_salir` | Fallo n.º 5: R y Q rompían el juego |
+| H-07 | Pantalla | La ventana lleva el nombre del juego (`application/config/name`) | `prueba_nombre_de_la_ventana` | Petición de Martín: la ventana se llamaba JUEGO |
 | J-01 | Golpes | El golpe de fuego congela el tiempo un instante y hace temblar la pantalla; el normal no; luego todo vuelve | `prueba_golpe_de_fuego_tiembla` | Arreglos rápidos: sensación de golpe |
 | J-02 | Golpes | El gato se aplasta al golpear y vuelve a su forma | `prueba_gato_se_aplasta_al_golpear` | Arreglos rápidos: sensación de golpe |
 | J-03 | Golpes | Al rebotar en la pared salta polvillo (choque físico real contra la pared de arriba) | `prueba_polvillo_en_la_pared` | Arreglos rápidos: sensación de golpe |
-| K-01 | Extras | Hay tres opciones (normal, gorrión, super saiyan) con su `pajaro` y `fuego`, y al empezar está la de todo | `prueba_extras_opciones` | Petición de Martín: pantalla de extras |
+| K-01 | Extras | Hay tres opciones (normal, gorrión, super saiyan) con su `pajaro` y `fuego`, y al abrir el juego está la normal (las pruebas ponen "todo" al arrancar y guardan el valor de serie para esta) | `prueba_extras_opciones` | Petición de Martín: pantalla de extras; luego, normal por defecto |
 | K-02 | Extras | Con normal, en 60 toques no sale ni el gorrión ni la esfera | `prueba_extras_normal_sin_nada` | Pantalla de extras |
 | K-03 | Extras | Con gorrión, en 60 toques sale el gorrión y la esfera no | `prueba_extras_solo_gorrion` | Pantalla de extras |
 | K-04 | Extras | Con super saiyan, en 60 toques salen los dos | `prueba_extras_gorrion_y_saiyan` | Pantalla de extras |
@@ -199,6 +200,8 @@ Cada fallo que aparece jugando se reproduce primero con una prueba (rojo), se co
 | 2026-12-16 | 4.7.2 headless | 160 / 160 | Pausa arreglada; además, partido real abierto desde una escena temporal: R, Q, Espacio y Esc del final, en mitad del punto, en super saiyan, en el parón y con esfera y gorrión volando, sin errores |
 | 2026-12-17 | 4.7.2 headless | 160 / 162 + 7 errores | Rojo de K-01 a K-05: aún no hay `Global.EXTRAS` ni pantalla de extras |
 | 2026-12-17 | 4.7.2 headless | 178 / 178 | Pantalla de extras; después, icono del juego (sin cambios en las pruebas) |
+| 2026-12-17 | 4.7.2 headless | 177 / 179 | Rojo de K-01 (aún sale super saiyan por defecto) y H-07 (la ventana aún se llama JUEGO) |
+| 2026-12-17 | 4.7.2 headless | 179 / 179 | Normal por defecto y la ventana con el nombre del juego |
 
 **Comprobación por mutaciones** (2026-12-16). En cada una se rompió un solo punto del código y se volvió a ejecutar la batería:
 

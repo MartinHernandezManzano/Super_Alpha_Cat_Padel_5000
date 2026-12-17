@@ -13,10 +13,15 @@ const Destello = preload("res://scripts/destello.gd")
 
 var pasadas: int = 0
 var fallidas: int = 0
+var extras_al_empezar: int = -1  # los extras que trae Global de serie, antes de tocarlos
 
 func _ready() -> void:
 	# semilla fija: el azar sale igual en cada ejecucion y los resultados se pueden repetir
 	seed(20261216)
+	# las pruebas del gorrion y de la esfera necesitan los dos: se juega con todo
+	# (lo que traia Global de serie se guarda para comprobarlo en K-01)
+	extras_al_empezar = Global.extras
+	Global.extras = extras_con_id("todo")
 	print("\n===== PRUEBAS SUPER ALPHA CAT AIR PADEL 5000 =====")
 	await prueba_pajaro_sale_en_el_toque_8()
 	await prueba_pajaro_siguiente_entre_4_y_16()
@@ -70,6 +75,7 @@ func _ready() -> void:
 	await prueba_extras_solo_gorrion()
 	await prueba_extras_gorrion_y_saiyan()
 	await prueba_extras_pantalla()
+	await prueba_nombre_de_la_ventana()
 	print("===== RESULTADO: ", pasadas, " bien, ", fallidas, " mal =====\n")
 	get_tree().quit(1 if fallidas > 0 else 0)
 
@@ -134,7 +140,7 @@ func partido_con_extras(id: String, toques: int) -> Dictionary:
 	return {"pajaros": pajaros, "bolas": bolas}
 
 func prueba_extras_opciones() -> void:
-	print("K-01 Extras: hay tres opciones (normal, gorrion, gorrion y super saiyan) y al empezar esta la de todo, como se jugaba antes")
+	print("K-01 Extras: hay tres opciones (normal, gorrion, gorrion y super saiyan) y al abrir el juego esta la normal")
 	comprobar(Global.EXTRAS.size() == 3, "tres opciones")
 	var normal: int = extras_con_id("normal")
 	var gorrion: int = extras_con_id("gorrion")
@@ -144,7 +150,7 @@ func prueba_extras_opciones() -> void:
 		comprobar(not Global.EXTRAS[normal]["pajaro"] and not Global.EXTRAS[normal]["fuego"], "normal: ni gorrion ni esfera")
 		comprobar(Global.EXTRAS[gorrion]["pajaro"] and not Global.EXTRAS[gorrion]["fuego"], "gorrion: solo el gorrion")
 		comprobar(Global.EXTRAS[todo]["pajaro"] and Global.EXTRAS[todo]["fuego"], "todo: gorrion y esfera")
-		comprobar(Global.extras == todo, "al empezar esta elegida la de todo")
+		comprobar(extras_al_empezar == normal, "al abrir el juego esta elegida la normal")
 
 func prueba_extras_normal_sin_nada() -> void:
 	print("K-02 Extras: con normal, en 60 toques no sale ni el gorrion ni la esfera")
@@ -163,6 +169,11 @@ func prueba_extras_gorrion_y_saiyan() -> void:
 	var salido: Dictionary = await partido_con_extras("todo", 60)
 	comprobar(salido["pajaros"] > 0, "sale el gorrion (" + str(salido["pajaros"]) + ")")
 	comprobar(salido["bolas"] > 0, "sale la esfera (" + str(salido["bolas"]) + ")")
+
+func prueba_nombre_de_la_ventana() -> void:
+	print("H-07 Pantalla: la ventana lleva el nombre del juego")
+	var nombre: String = ProjectSettings.get_setting("application/config/name")
+	comprobar(nombre == "Super Alpha Cat Air Padel 5000", "se llama Super Alpha Cat Air Padel 5000: " + nombre)
 
 func prueba_extras_pantalla() -> void:
 	print("K-05 Extras: la pantalla va despues de la pelota y antes del clima, y cambia la opcion elegida")

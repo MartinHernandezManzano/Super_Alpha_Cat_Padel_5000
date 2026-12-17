@@ -36,5 +36,5 @@ func empezar_partido() -> void:
 	Sonido.tocar("menu_elegir")
 	$Centro/Nombre.text = Global.PELOTAS[Global.pelota]["nombre"].to_upper() + " !"
 	await get_tree().create_timer(0.5).timeout
-	# despues de la pelota toca elegir el clima
-	get_tree().change_scene_to_file("res://scenes/ui/seleccion_clima.tscn")
+	# despues de la pelota tocan los extras
+	get_tree().change_scene_to_file("res://scenes/ui/seleccion_extras.tscn")

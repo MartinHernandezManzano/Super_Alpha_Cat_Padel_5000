@@ -8,16 +8,17 @@ Proyecto de la asignatura **Motores de Videojuegos** (2.º DAM, IES Ribera de Ca
 
 1. **Elige tu gatete:** cada jugador elige el suyo y marca *listo*. No se puede repetir gato.
 2. **Elige la pelota:** cualquiera de los dos la cambia y la confirma.
-3. **Elige el clima:** día, hielo o niebla. También lo elige cualquiera de los dos.
-4. **Partido:** gana quien llega antes a **10 puntos** con **2 de diferencia**.
-5. Al terminar, **Espacio o Enter** da la **revancha** con los mismos gatos, pelota y clima, y **Esc** vuelve a la elección de gatos.
+3. **Elige los extras:** **normal** (solo gatos y pelota), **gorrión** (sale el gorrión, que lía los controles) o **super saiyan** (el gorrión y la esfera del dragón). Al empezar está marcado super saiyan. También lo elige cualquiera de los dos.
+4. **Elige el clima:** día, hielo o niebla. También lo elige cualquiera de los dos.
+5. **Partido:** gana quien llega antes a **10 puntos** con **2 de diferencia**.
+6. Al terminar, **Espacio o Enter** da la **revancha** con los mismos gatos, pelota, extras y clima, y **Esc** vuelve a la elección de gatos.
 
 ### Controles
 
 | Acción | Jugador 1 | Jugador 2 |
 |---|---|---|
 | Moverse | W A S D | Flechas |
-| Elegir gato / pelota / clima | A / D | ← / → |
+| Elegir gato / pelota / extras / clima | A / D | ← / → |
 | Listo / Sacar / Dash | Espacio | Enter |
 | Pausa (Esc: seguir, R: revancha, Q: salir al menú) | Esc | Esc |
 
@@ -66,6 +67,8 @@ Seis gatos: **Miguel**, **Uma**, **Tinsel**, **Mati**, **Кошка** y **Yuumi*
 - Cada punto empieza con los gatos descansados.
 
 ## Sorpresas del partido
+
+Salen según los **extras** elegidos antes del partido: con *normal* no sale ninguna, con *gorrión* solo el gorrión y con *super saiyan* las dos.
 
 ### El gorrión (gato distraído)
 
@@ -131,6 +134,7 @@ res://
 │   ├── ui/
 │   │   ├── seleccion.tscn        elección de gatos (escena principal)
 │   │   ├── seleccion_pelota.tscn elección de pelota
+│   │   ├── seleccion_extras.tscn elección de extras (normal, gorrión o super saiyan)
 │   │   └── seleccion_clima.tscn  elección de clima
 │   └── demos/                    una escena por efecto y otra con los sonidos, para verlo sin jugar (F6)
 ├── scripts/
@@ -139,6 +143,7 @@ res://
 │   ├── ovillo.gd                 movimiento, rebotes, bote, física del rugby; avisa con señales
 │   ├── seleccion.gd              elección de gatos
 │   ├── seleccion_pelota.gd       elección de pelota
+│   ├── seleccion_extras.gd       elección de extras
 │   ├── seleccion_clima.gd        elección de clima (con el clima en vivo de fondo)
 │   ├── pajaro.gd                 gorrión que cruza la pista
 │   ├── bola_fuego.gd             la bola del power up (dibujada como esfera del dragón) que vuela por la pista
@@ -154,7 +159,7 @@ res://
 │   ├── nube.gd                   nube de niebla
 │   └── global.gd                 Autoload: datos de gatos, pelotas y climas, y lo elegido
 ├── assets/                       sprites, sonidos (audio/), fuente e imagen de la pista
-├── herramientas/                 generar_sonidos.py (sonidos 8-bit) y generar_fuente_tildes.py (mayúsculas con tilde), python sin librerías
+├── herramientas/                 generar_sonidos.py (sonidos 8-bit) y generar_fuente_tildes.py (mayúsculas con tilde), python sin librerías; generar_icono.gd (el icono) y recortar_dragon_ball.gd (los clips), con Godot
 ├── tests/                        pruebas automáticas
 └── docs/                         TDD.md (pruebas) y pruebas.md (práctica T2.2)
 ```
@@ -190,6 +195,8 @@ Casi todo se ajusta sin tocar la lógica:
 | Pelo y aura del super saiyan | `scripts/saiyan.gd` (lista `MECHONES` y colores) y `scripts/aura_ki.gd` (`LENGUAS`, tamaños y colores) |
 | Nubes de la niebla | Inspector de **Main** (`nubes_al_empezar`, segundos entre nubes) y colores en `scripts/nube.gd` |
 | Tinte de la pista en cada clima | `scripts/global.gd`, lista `CLIMAS` |
+| Qué trae cada opción de extras | `scripts/global.gd`, lista `EXTRAS` (`pajaro` y `fuego`) |
+| El icono del juego | `herramientas/generar_icono.gd` (se cambia y se vuelve a lanzar con `godot --headless --path . --script res://herramientas/generar_icono.gd`): escribe `icon.png` (proyecto y pantalla de carga) e `icon.ico` (el `.exe`) |
 | Los sonidos | `herramientas/generar_sonidos.py` (se cambia y se vuelve a lanzar: `python herramientas/generar_sonidos.py`). Uno con el mismo nombre en `assets/audio/dragon_ball/` manda sobre el sintetizado; esos se recortan con `herramientas/recortar_dragon_ball.gd` |
 | Las mayúsculas con tilde (Á É Í Ó Ú Ü Ñ) | `herramientas/generar_fuente_tildes.py` (se cambia y se vuelve a lanzar) |
 | Temblor y parón de los golpes | `efectos_de_golpe()` en `scripts/main.gd` |
@@ -198,7 +205,7 @@ Para probar la ventaja sin jugar un partido entero, baja `puntos_victoria` a 3: 
 
 ## Pruebas
 
-El juego tiene pruebas automáticas en `tests/test_juego.gd` (reglas, marcador, saque, gorrión, gato distraído, bola de fuego, climas, controles, dash, siesta, sonidos, cartel, pausa y sensación de golpe). Se lanzan sin abrir el editor:
+El juego tiene pruebas automáticas en `tests/test_juego.gd` (reglas, marcador, saque, gorrión, gato distraído, bola de fuego, extras, climas, controles, dash, siesta, sonidos, cartel, pausa y sensación de golpe). Se lanzan sin abrir el editor:
 
 ```
 godot --headless --path . res://tests/test_juego.tscn

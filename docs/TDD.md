@@ -81,6 +81,7 @@ En Windows hay que usar el ejecutable de consola de Godot, el que acaba en `_con
   | A | Audio (sonidos) |
   | H | Pantalla: cartel, pausa y revancha |
   | J | Sensación de golpe (*juice*) |
+  | K | Extras (qué sorpresas salen en el partido) |
 
   El identificador sale en la salida y en el catálogo, para poder relacionar una prueba que falla con su requisito.
 - **Una prueba, un comportamiento.** Cada función comprueba una sola idea; si hace falta comprobar otra cosa, es otra prueba.
@@ -141,6 +142,11 @@ En Windows hay que usar el ejecutable de consola de Godot, el que acaba en `_con
 | J-01 | Golpes | El golpe de fuego congela el tiempo un instante y hace temblar la pantalla; el normal no; luego todo vuelve | `prueba_golpe_de_fuego_tiembla` | Arreglos rápidos: sensación de golpe |
 | J-02 | Golpes | El gato se aplasta al golpear y vuelve a su forma | `prueba_gato_se_aplasta_al_golpear` | Arreglos rápidos: sensación de golpe |
 | J-03 | Golpes | Al rebotar en la pared salta polvillo (choque físico real contra la pared de arriba) | `prueba_polvillo_en_la_pared` | Arreglos rápidos: sensación de golpe |
+| K-01 | Extras | Hay tres opciones (normal, gorrión, super saiyan) con su `pajaro` y `fuego`, y al empezar está la de todo | `prueba_extras_opciones` | Petición de Martín: pantalla de extras |
+| K-02 | Extras | Con normal, en 60 toques no sale ni el gorrión ni la esfera | `prueba_extras_normal_sin_nada` | Pantalla de extras |
+| K-03 | Extras | Con gorrión, en 60 toques sale el gorrión y la esfera no | `prueba_extras_solo_gorrion` | Pantalla de extras |
+| K-04 | Extras | Con super saiyan, en 60 toques salen los dos | `prueba_extras_gorrion_y_saiyan` | Pantalla de extras |
+| K-05 | Extras | La pantalla va después de la pelota y antes del clima, enseña la opción elegida y la cambia | `prueba_extras_pantalla` | Pantalla de extras |
 
 ## 6. Fallos encontrados y pruebas de regresión
 
@@ -191,6 +197,8 @@ Cada fallo que aparece jugando se reproduce primero con una prueba (rojo), se co
 | 2026-12-16 | 4.7.2 headless | 154 / 154 | Fuera el kamehameha: el golpe de fuego vuelve al sintetizado |
 | 2026-12-16 | 4.7.2 headless | 158 / 160 + 2 errores | Rojo de H-06: R y Q de la pausa dan `SCRIPT ERROR` (viewport null) |
 | 2026-12-16 | 4.7.2 headless | 160 / 160 | Pausa arreglada; además, partido real abierto desde una escena temporal: R, Q, Espacio y Esc del final, en mitad del punto, en super saiyan, en el parón y con esfera y gorrión volando, sin errores |
+| 2026-12-17 | 4.7.2 headless | 160 / 162 + 7 errores | Rojo de K-01 a K-05: aún no hay `Global.EXTRAS` ni pantalla de extras |
+| 2026-12-17 | 4.7.2 headless | 178 / 178 | Pantalla de extras; después, icono del juego (sin cambios en las pruebas) |
 
 **Comprobación por mutaciones** (2026-12-16). En cada una se rompió un solo punto del código y se volvió a ejecutar la batería:
 
@@ -210,7 +218,7 @@ Cada fallo que aparece jugando se reproduce primero con una prueba (rojo), se co
 | Qué | Por qué | Cómo se prueba ahora |
 |---|---|---|
 | Física del rugby y bote de cada pelota | Depende de la simulación física; es más de sensaciones | Jugando |
-| Pantallas de selección (gatos, pelota y clima) | Pruebas de interfaz | Jugando |
+| Pantallas de selección (gatos, pelota y clima) | Pruebas de interfaz (la de extras sí tiene K-05) | Jugando |
 | Aspecto de llamas, escarcha, nubes, pelo y aura | Visual | Jugando, o con las escenas de `scenes/demos/` (F6) |
 | Vuelo de la bola de fuego y que un gato la coja de verdad (choque físico) | Depende de la física; se prueba la señal llamando a `_on_body_entered` | Jugando |
 | Animación del marcador y mensajes | Visual | Jugando |

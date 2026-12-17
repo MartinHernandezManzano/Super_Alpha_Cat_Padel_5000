@@ -82,6 +82,14 @@ const CLIMAS = [
 	{"id": "niebla", "nombre": "Niebla", "texto": "UNA TARDE EN VALLADOLID", "color": Color(0.88, 0.88, 0.9)},
 ]
 
+# los extras del partido: que sorpresas salen. id, nombre y frase para el menu,
+# y si sale el gorrion (pajaro) y la esfera del dragon que pone super saiyan (fuego)
+const EXTRAS = [
+	{"id": "normal", "nombre": "Normal", "texto": "SOLO GATOS Y PELOTA", "pajaro": false, "fuego": false},
+	{"id": "gorrion", "nombre": "Gorrión", "texto": "UN PÁJARO OS LÍA LOS CONTROLES", "pajaro": true, "fuego": false},
+	{"id": "todo", "nombre": "Super saiyan", "texto": "GORRIÓN Y ESFERA DEL DRAGÓN", "pajaro": true, "fuego": true},
+]
+
 # posicion en la lista del gato elegido por cada jugador
 var gato1: int = 0
 var gato2: int = 1
@@ -89,3 +97,5 @@ var gato2: int = 1
 var pelota: int = 0
 # clima elegido
 var clima: int = 0
+# extras elegidos: al empezar, todo (como se jugaba antes de poder elegir)
+var extras: int = 2

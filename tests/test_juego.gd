@@ -65,6 +65,11 @@ func _ready() -> void:
 	await prueba_golpe_de_fuego_tiembla()
 	await prueba_gato_se_aplasta_al_golpear()
 	await prueba_polvillo_en_la_pared()
+	await prueba_extras_opciones()
+	await prueba_extras_normal_sin_nada()
+	await prueba_extras_solo_gorrion()
+	await prueba_extras_gorrion_y_saiyan()
+	await prueba_extras_pantalla()
 	print("===== RESULTADO: ", pasadas, " bien, ", fallidas, " mal =====\n")
 	get_tree().quit(1 if fallidas > 0 else 0)
 
@@ -98,6 +103,87 @@ func contar_pajaros(main: Node) -> int:
 
 func espera(segundos: float) -> void:
 	await get_tree().create_timer(segundos).timeout
+
+# --- extras: que sale en el partido ---
+
+func extras_con_id(id: String) -> int:
+	# la posicion en Global.EXTRAS de la opcion con ese id (-1 si no esta)
+	for i in Global.EXTRAS.size():
+		if Global.EXTRAS[i]["id"] == id:
+			return i
+	return -1
+
+func partido_con_extras(id: String, toques: int) -> Dictionary:
+	# monta un partido con esos extras, da muchos toques y cuenta lo que ha salido
+	var antes: int = Global.extras
+	Global.extras = extras_con_id(id)
+	var main = await nuevo_partido()
+	var pajaros: int = 0
+	var bolas: int = 0
+	for i in toques:
+		var habia: int = contar_pajaros(main)
+		main.contar_toque()
+		if contar_pajaros(main) > habia:
+			pajaros += 1
+		if is_instance_valid(main.bola_fuego):
+			bolas += 1
+			# se quita para que pueda salir la siguiente
+			main.bola_fuego.free()
+	await cerrar(main)
+	Global.extras = antes
+	return {"pajaros": pajaros, "bolas": bolas}
+
+func prueba_extras_opciones() -> void:
+	print("K-01 Extras: hay tres opciones (normal, gorrion, gorrion y super saiyan) y al empezar esta la de todo, como se jugaba antes")
+	comprobar(Global.EXTRAS.size() == 3, "tres opciones")
+	var normal: int = extras_con_id("normal")
+	var gorrion: int = extras_con_id("gorrion")
+	var todo: int = extras_con_id("todo")
+	comprobar(normal >= 0 and gorrion >= 0 and todo >= 0, "con los ids normal, gorrion y todo")
+	if normal >= 0 and gorrion >= 0 and todo >= 0:
+		comprobar(not Global.EXTRAS[normal]["pajaro"] and not Global.EXTRAS[normal]["fuego"], "normal: ni gorrion ni esfera")
+		comprobar(Global.EXTRAS[gorrion]["pajaro"] and not Global.EXTRAS[gorrion]["fuego"], "gorrion: solo el gorrion")
+		comprobar(Global.EXTRAS[todo]["pajaro"] and Global.EXTRAS[todo]["fuego"], "todo: gorrion y esfera")
+		comprobar(Global.extras == todo, "al empezar esta elegida la de todo")
+
+func prueba_extras_normal_sin_nada() -> void:
+	print("K-02 Extras: con normal, en 60 toques no sale ni el gorrion ni la esfera")
+	var salido: Dictionary = await partido_con_extras("normal", 60)
+	comprobar(salido["pajaros"] == 0, "ningun gorrion (" + str(salido["pajaros"]) + ")")
+	comprobar(salido["bolas"] == 0, "ninguna esfera (" + str(salido["bolas"]) + ")")
+
+func prueba_extras_solo_gorrion() -> void:
+	print("K-03 Extras: con gorrion, en 60 toques sale el gorrion y la esfera no")
+	var salido: Dictionary = await partido_con_extras("gorrion", 60)
+	comprobar(salido["pajaros"] > 0, "sale el gorrion (" + str(salido["pajaros"]) + ")")
+	comprobar(salido["bolas"] == 0, "ninguna esfera (" + str(salido["bolas"]) + ")")
+
+func prueba_extras_gorrion_y_saiyan() -> void:
+	print("K-04 Extras: con gorrion y super saiyan, en 60 toques salen los dos")
+	var salido: Dictionary = await partido_con_extras("todo", 60)
+	comprobar(salido["pajaros"] > 0, "sale el gorrion (" + str(salido["pajaros"]) + ")")
+	comprobar(salido["bolas"] > 0, "sale la esfera (" + str(salido["bolas"]) + ")")
+
+func prueba_extras_pantalla() -> void:
+	print("K-05 Extras: la pantalla va despues de la pelota y antes del clima, y cambia la opcion elegida")
+	comprobar(ResourceLoader.exists("res://scenes/ui/seleccion_extras.tscn"), "existe la pantalla de extras")
+	var pelota: GDScript = load("res://scripts/seleccion_pelota.gd")
+	comprobar(pelota.source_code.contains("seleccion_extras.tscn"), "la de pelota lleva a la de extras")
+	if not ResourceLoader.exists("res://scenes/ui/seleccion_extras.tscn"):
+		return
+	var pantalla = load("res://scenes/ui/seleccion_extras.tscn").instantiate()
+	comprobar(pantalla.get_script().source_code.contains("seleccion_clima.tscn"), "y la de extras lleva a la del clima")
+	var antes: int = Global.extras
+	add_child(pantalla)
+	await get_tree().process_frame
+	var nombre: Label = pantalla.get_node("Centro/Nombre")
+	comprobar(nombre.text.contains(Global.EXTRAS[Global.extras]["nombre"].to_upper()), "ensena la opcion elegida: " + nombre.text)
+	pantalla.cambiar(1)
+	comprobar(Global.extras == (antes + 1) % Global.EXTRAS.size(), "con derecha pasa a la siguiente")
+	comprobar(nombre.text.contains(Global.EXTRAS[Global.extras]["nombre"].to_upper()), "y la ensena: " + nombre.text)
+	pantalla.queue_free()
+	await get_tree().process_frame
+	Global.extras = antes
 
 # --- gorrion ---
 

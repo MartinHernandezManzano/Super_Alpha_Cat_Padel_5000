@@ -29,6 +29,7 @@ const Pajaro = preload("res://scripts/pajaro.gd")
 var toques_partido: int = 0      # toques de gato en todo el partido, el saque cuenta
 var proximo_pajaro: int = 8      # en que toque sale el siguiente pajaro
 var pajaros_en_pista: int = 0    # casi siempre 0 o 1, pero por si coinciden dos
+var hay_pajaros: bool = true     # segun los extras elegidos (Global.EXTRAS)
 
 # bola de fuego: igual que el pajaro, sale segun los toques del partido
 # el gato que la coge tiene sus 2 golpes siguientes al doble de velocidad
@@ -39,6 +40,7 @@ const Destello = preload("res://scripts/destello.gd")
 @export var toques_entre_fuegos_max: int = 20
 var proximo_fuego: int = 12
 var bola_fuego: Area2D = null    # la que esta en la pista, null si no hay
+var hay_fuego: bool = true       # segun los extras elegidos
 
 # clima: dia (tal cual), hielo (los gatos resbalan) o niebla (nubes que oscurecen)
 const Escarcha = preload("res://scripts/escarcha.gd")
@@ -84,6 +86,10 @@ func _ready() -> void:
 	actualizar_textos()
 	proximo_pajaro = toques_primer_pajaro
 	proximo_fuego = toques_primer_fuego
+	# los extras elegidos dicen si salen el gorrion y la esfera
+	var extras: Dictionary = Global.EXTRAS[Global.extras]
+	hay_pajaros = extras["pajaro"]
+	hay_fuego = extras["fuego"]
 	# camara quieta en la esquina de arriba a la izquierda: se ve igual que sin camara,
 	# pero moviendo su offset tiembla toda la pista (el HUD no, que va en su propia capa)
 	camara = Camera2D.new()
@@ -215,11 +221,11 @@ func paron(segundos: float) -> void:
 
 func contar_toque() -> void:
 	toques_partido += 1
-	if toques_partido >= proximo_pajaro:
+	if hay_pajaros and toques_partido >= proximo_pajaro:
 		# el siguiente sale dentro de un numero de toques al azar (todos igual de probables)
 		proximo_pajaro = toques_partido + randi_range(toques_entre_pajaros_min, toques_entre_pajaros_max)
 		soltar_pajaro()
-	if toques_partido >= proximo_fuego:
+	if hay_fuego and toques_partido >= proximo_fuego:
 		proximo_fuego = toques_partido + randi_range(toques_entre_fuegos_min, toques_entre_fuegos_max)
 		# si todavia hay una volando no sale otra
 		if not is_instance_valid(bola_fuego):

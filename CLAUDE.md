@@ -33,6 +33,7 @@ res://
 │   ├── ui/
 │   │   ├── seleccion.tscn        elección de gatos: ESCENA PRINCIPAL del proyecto
 │   │   ├── seleccion_pelota.tscn elección de pelota
+│   │   ├── seleccion_extras.tscn elección de extras (copiada a mano de la de pelota, sin uid)
 │   │   └── seleccion_clima.tscn  elección de clima (copiada a mano de la de pelota, sin uid)
 │   └── demos/demo_*.tscn         una escena por efecto, siempre activo (F6): saiyan, transformacion, distraido,
 │                                 llamas, bola_fuego, hielo, niebla. Todas con scripts/demos/demo.gd y su export `efecto`.
@@ -43,6 +44,7 @@ res://
 │   ├── ovillo.gd                 movimiento, rebotes, bote, aceleración, física del rugby; emite señales
 │   ├── seleccion.gd              elección de gatos (no se puede repetir)
 │   ├── seleccion_pelota.gd       elección de pelota
+│   ├── seleccion_extras.gd       elección de extras; la foto del super saiyan lleva encima los nodos Saiyan y AuraKi de verdad
 │   ├── seleccion_clima.gd        elección de clima, con el clima en vivo en el fondo
 │   ├── pajaro.gd                 gorrión que cruza la pista y distrae (se crea desde código, sin escena)
 │   ├── bola_fuego.gd             Area2D que vuela por la pista, dibujada como esfera del dragón; emite cogida(jugador) (desde código)
@@ -55,7 +57,7 @@ res://
 │   ├── nube.gd                   nube de niebla con _draw y mezcla MUL (desde código)
 │   ├── menu_pausa.gd             CanvasLayer de pausa (desde código, process_mode ALWAYS); emite seguir/revancha/salir
 │   ├── sonido.gd                 AUTOLOAD "Sonido": Sonido.tocar(nombre, tono), 8 reproductores por turnos
-│   └── global.gd                 AUTOLOAD "Global": datos de gatos, pelotas y climas + lo elegido
+│   └── global.gd                 AUTOLOAD "Global": datos de gatos, pelotas, extras y climas + lo elegido
 ├── assets/
 │   ├── padel.jpg                 la pista (960×481, vista cenital)
 │   ├── sprites/                  gatos 64×64 (normal, _dormido y _distraido), pelotas (ovillo 32, basket 40, béisbol 24,
@@ -66,6 +68,7 @@ res://
 │                                 FontVariation con TildesGato-Regular.ttf delante y PressStart2P-Regular.ttf de fallback
 ├── herramientas/generar_sonidos.py  sintetiza los sonidos (python sin librerías); relanzarlo tras cambiarlo
 ├── herramientas/generar_fuente_tildes.py  escribe TildesGato-Regular.ttf a mano (tablas TrueType, sin librerías)
+├── herramientas/generar_icono.gd  hace icon.png (proyecto y pantalla de carga) e icon.ico (el .exe) con Miguel y el ovillo
 ├── herramientas/recortar_dragon_ball.gd  recorta los clips originales (herramientas/dragon_ball/, con .gdignore) a assets/audio/dragon_ball
 ├── tests/test_juego.gd/.tscn     pruebas automáticas (ver docs/TDD.md)
 └── docs/
@@ -73,7 +76,7 @@ res://
     └── pruebas.md                pruebas manuales de la práctica T2.2
 ```
 
-Flujo de pantallas: `seleccion.tscn` → `seleccion_pelota.tscn` → `seleccion_clima.tscn` → `main.tscn` → (al ganar) `seleccion.tscn`.
+Flujo de pantallas: `seleccion.tscn` → `seleccion_pelota.tscn` → `seleccion_extras.tscn` → `seleccion_clima.tscn` → `main.tscn` → (al ganar) `seleccion.tscn`.
 
 ## Arquitectura: quién habla con quién
 
@@ -90,7 +93,7 @@ La regla de oro es que **los objetos avisan y solo Main decide**. No metas lógi
 - **Recorte de los clips:** `herramientas/recortar_dragon_ball.gd` (`godot --headless --path . --script res://herramientas/recortar_dragon_ball.gd`) decodifica los mp3 originales con `AudioStreamPlayback.mix_audio()` y guarda wav. La transformación es solo el golpe y su estruendo (1,55–5,35 s del ultra instinto, 3,8 s). El aura es el zumbido con rayitos del super saiyan 2 sin su golpe inicial (3,22–12,28 s), con un **fundido cruzado** de 0,4 s: el principio se mezcla con lo que venía justo después del final, y así el bucle no tiene costura. Los cortes se eligieron analizando el volumen y lo agudo cada 0,05 s (Claude no oye). Antes eran los clips enteros y, al repetirse, el aura pegaba su golpe inicial cada 15 s. Hubo también un kamehameha en el golpe de fuego: se quitó porque sobraba y se solapaba (el golpe de fuego usa el sintetizado).
 - **Sonidos en bucle:** los de `Sonido.EN_BUCLE` (el `aura`) se ponen en bucle al cargarlos (`loop` en mp3, `LOOP_FORWARD` en wav). Como los reproductores de Sonido van por turnos y los cortarían, el gato lleva dos propios: `voz` (la transformación, 12 s) y `zumbido` (el aura). `poner_saiyan(false)` apaga los dos bajando el volumen con un Tween.
 - **Pájaro:** Main se engancha a su `tree_exited` (señal de Godot al borrarse) para quitar la distracción.
-- **Global** (autoload) guarda las listas de gatos, pelotas y climas, y lo elegido (`gato1`, `gato2`, `pelota`, `clima`). Main lo lee en `_ready()` y llama a:
+- **Global** (autoload) guarda las listas de gatos, pelotas, extras y climas, y lo elegido (`gato1`, `gato2`, `pelota`, `extras`, `clima`). Main lo lee en `_ready()` y llama a:
   - `Player1/2.poner_gato(textura, nombre, textura_dormido, textura_distraido)`;
   - `Ovillo.poner_pelota(diccionario)`;
   - `aplicar_clima()`.
@@ -153,6 +156,11 @@ Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_
 - **Fuego:** en `golpear()`, si `gato.gastar_golpe_fuego()`, la velocidad (ya con su tope) se multiplica por `multiplicador_fuego` (2) y `poner_llamas(true)` enciende la `estela` y tiñe el sprite. El siguiente golpe normal la vuelve a su tope (por el `min`) y la apaga. `parar()` también la apaga. El saque no gasta fuego.
 - **Detección de choques:** la detectan los dos lados. La pelota con `move_and_collide` y el gato con `get_slide_collision`, que llama a `ovillo.golpear(self)`. El filtro de 0,3 s evita contar dos veces el mismo golpe.
 
+## Extras (global.gd + main.gd)
+
+- `Global.EXTRAS`: diccionarios con `id` (`normal`, `gorrion`, `todo`), `nombre`, `texto`, `pajaro` y `fuego`. Se eligen en `seleccion_extras.tscn`, entre la pelota y el clima. Por defecto `Global.extras = 2` (todo), que es como se jugaba antes.
+- Main copia `pajaro` y `fuego` en `hay_pajaros` y `hay_fuego` en su `_ready()`, y `contar_toque()` solo suelta el gorrión o la esfera si toca. Las demos no se ven afectadas: llaman a `soltar_pajaro()` y `soltar_bola_fuego()` directamente.
+
 ## Gorrión (pajaro.gd + main.gd)
 
 - **Cuándo sale:** Main cuenta los toques válidos de gato de **todo el partido** en `toques_partido`. El saque cuenta; los toques que acaban en falta, no. El primer pájaro sale en el toque `toques_primer_pajaro` (8). Cada vez que sale uno, el siguiente se fija a `toques_partido + randi_range(min, max)` (4–16, uniforme). La cuenta no se reinicia entre puntos.
@@ -201,6 +209,8 @@ Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_
 | vuelo de la bola de fuego | `velocidad`, `aleteo` (`bola_fuego.gd`) |
 | pelo y aura del super saiyan | `MECHONES` y colores en `saiyan.gd`; `LENGUAS`, tamaños y colores en `aura_ki.gd` |
 | climas, tinte de la pista | `global.gd`, `CLIMAS` |
+| qué trae cada opción de extras | `global.gd`, `EXTRAS` |
+| icono y pantalla de carga | `herramientas/generar_icono.gd` (relanzarlo); `project.godot` (`config/icon`, `boot_splash/*`) y `export_presets.cfg` (`application/icon`) |
 | niebla | Inspector de Main (`nubes_al_empezar`, segundos entre nubes); colores en `nube.gd` |
 | sonidos | `herramientas/generar_sonidos.py` (relanzarlo y abrir Godot para que los importe) |
 | mayúsculas con tilde | `herramientas/generar_fuente_tildes.py` (relanzarlo y abrir Godot) |
@@ -215,10 +225,10 @@ Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_
 - **Archivos `.tscn` a mano.** Si los editas a mano, respeta el formato de Godot 4.7: tienen `uid` y `unique_id`. Para cambios grandes de escena es mejor guiar a Martín por el editor o, tras editar, pedirle que abra la escena y la guarde.
 - **OneDrive.** El proyecto vive en OneDrive (`...\OneDrive - Educacyl\SEGUNDO\VIDEOJUEGOIS\juego`) y Martín trabaja desde el PC de casa y el de clase. OneDrive ha pisado archivos recién escritos alguna vez: si escribes un archivo, **comprueba que ha quedado bien**.
 - **Comprobar errores de script.** Si Godot está en el PATH, `godot --headless --path . --editor --quit` importa el proyecto y muestra los errores de los scripts. La prueba real es jugar con F5.
-- **Tests automáticos:** `tests/test_juego.gd` (escena `tests/test_juego.tscn`). Prueban el gorrión, el gato distraído, la bola de fuego, los climas, el marcador con iguales y ventaja, el saque, las reglas, la lectura de teclas, el dash, la estamina, la siesta, el filtro de choques, los sonidos, el cartel, la pausa, la revancha, la fuente de las tildes, la sensación de golpe y el super saiyan dorado y sus sonidos, y el estallido de la transformación (160 comprobaciones). Se lanzan sin abrir el editor:
+- **Tests automáticos:** `tests/test_juego.gd` (escena `tests/test_juego.tscn`). Prueban el gorrión, el gato distraído, la bola de fuego, los climas, el marcador con iguales y ventaja, el saque, las reglas, la lectura de teclas, el dash, la estamina, la siesta, el filtro de choques, los sonidos, el cartel, la pausa, la revancha, la fuente de las tildes, la sensación de golpe y el super saiyan dorado y sus sonidos, el estallido de la transformación y los extras (178 comprobaciones). Se lanzan sin abrir el editor:
   `godot --headless --path . res://tests/test_juego.tscn`
   En Windows hay que usar el ejecutable `_console.exe` de Godot para ver la salida (en el PC de casa: `C:\Users\MartinHernandez\Desktop\GODOT\Godot_v4.7.2-stable_win64_console.exe`). Termina con `RESULTADO: X bien, Y mal` y sale con código 1 si algo falla. **Un `SCRIPT ERROR` corta la prueba sin contar como fallo:** busca también esa cadena en la salida. Tardan unos 15 segundos, porque algunas pruebas esperan a la animación del marcador.
-- **Sigue `docs/TDD.md`:** prueba primero (rojo), luego el código (verde). Pon un ID a cada prueba (G, D, F, T, M, S, R, C, E, P, A, H, J) y actualiza el catálogo, el registro de ejecuciones y, si arreglas un fallo, la tabla de fallos.
+- **Sigue `docs/TDD.md`:** prueba primero (rojo), luego el código (verde). Pon un ID a cada prueba (G, D, F, T, M, S, R, C, E, P, A, H, J, K) y actualiza el catálogo, el registro de ejecuciones y, si arreglas un fallo, la tabla de fallos.
 - **Al cambiar reglas o añadir mecánicas, añade su prueba en `tests/test_juego.gd`** y pásalas todas antes de dar el trabajo por bueno. Para lo visual (que se vea bien, que se sienta bien) sigue haciendo falta jugar con F5; los `print` de Main en la pestaña Salida dicen el motivo de cada punto.
 
 ## Trabajo en curso
@@ -267,3 +277,4 @@ Seis gatos en `global.gd` (`NOMBRES`, `TEXTURAS`, `TEXTURAS_DORMIDO`, `TEXTURAS_
 13. Super saiyan rehecho otra vez (el pelo encima parecía una corona): ahora **el gato entero se vuelve dorado** (`Saiyan.dorar()`, que pasa cada color a un tono de oro según su luz comparada con la del pelo del gato) y le salen 3 mechones cortos de su propio pelo, sin raya donde se juntan. Aura más ceñida. Sonido de carga de ki al transformarse (sustituye al power up) y zumbido del aura en bucle mientras dura. Después, a petición de Martín, clips de Dragon Ball en mp3: kamehameha en el golpe de fuego, transformación en ultra instinto y aura del super saiyan 2 (los sintetizados se quedan de respaldo). 144 comprobaciones.
 14. La bola de fuego se dibuja como una **esfera del dragón** (sin llamas, para que se vea que es buena), **estallido blanco** con fogonazo al transformarse y `demo_transformacion`. 151 comprobaciones.
 15. Tinsel repintado como en su foto (ragdoll blue point) y clips de Dragon Ball recortados: transformación corta y aura en bucle sin costura (en la demo se pisaban). Fuera el kamehameha del golpe de fuego. Arreglo de la pausa: R y Q rompían el juego (el menú usaba `get_viewport()` después de que Main cambiara de escena). En `demo_saiyan` los gatos se transforman una vez y luego se les rellenan los golpes en silencio (antes se volvían a encender cada 2 golpes y la transformación sonaba una y otra vez). 160 comprobaciones.
+16. Pantalla de **extras** entre la pelota y el clima: normal (sin sorpresas), gorrión o super saiyan (gorrión y esfera). **Icono del juego** (Miguel y el ovillo en la pista) en el proyecto, la pantalla de carga y el `.exe`; fuera el `icon.svg` de Godot. 178 comprobaciones.
